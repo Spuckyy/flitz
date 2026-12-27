@@ -1,4 +1,4 @@
-# Flitz 0.9.1 (beta)
+# Flitz 0.9.3 (beta)
 
 by nukkye
 
@@ -6,8 +6,16 @@ by nukkye
 
 Flitz turns you into a ride-hailing driver. Everything runs through its own app on the in-game phone. The app, all messages and everything passengers say come in English and German. Flitz follows the game's language. You can also pick one yourself in the app: Profile > Settings.
 
+## What's new in 0.9.3
+- Normal braking never costs stars any more. Only an emergency stop from high speed does, and the first one per ride is free
+- Messages are now plain text at the top of the screen. The old hint window could interrupt your controls while driving
+- Tyres and brakes last far longer. Existing players get a new set once
+- No more dead end without money: Flitz covers repairs, charging, fuel, coffee and inspections you need, and your next rides pay it off
+- The Flitz logo is back on the phone tile, drawn by the mod itself. It appears as soon as you move around the home screen
+- Fixed: the app could stop working with an account from a very early version
+
 ## Fixed in 0.9.1
-- **Crash about 30 seconds after the start** when vicerpf_mods.dll was installed: the game stopped while loading Flitz's app icon. The icon is gone, so the tile on the phone is grey for now. **If you used an older version, delete the folder `loose\flitz` in your mods folder.**
+- **Crash about 30 seconds after the start** when vicerpf_mods.dll was installed: the game stopped while loading Flitz's app icon. The icon is gone. **If you used an older version, delete the folder `loose\flitz` in your mods folder.**
 - Flitz now recognises a German game and speaks German there.
 
 ## What's new in 0.9.0
@@ -83,6 +91,6 @@ Landmark data: gtadb.org and contributors (CC BY 4.0), shortened. Gas station po
 
 - `mods/`: ready to copy into the game's mods folder
 - `geldmodul/`: source of FlitzGeld.asi (needs the ViceHook SDK)
-- `symbol/`: app icon and its build script (not used in the game at the moment)
+- `symbol/`: app icon and its build script
 - Install guides: `VODKA-INSTALL-EN.txt`, `VODKA-ANLEITUNG-DE.txt`
 - Third-party data and licences: `THIRD-PARTY.txt`

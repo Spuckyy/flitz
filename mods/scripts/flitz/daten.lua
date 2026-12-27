@@ -307,8 +307,8 @@ D.BLITZER = {jeder = 14, weit = 28, ab = 1.15, pause_s = 20}
 -- ---- Auto: Tank, Reifen, Bremsen ----
 D.TANK = {reichweite = 18000, warnung = 15, preis = 45, strom = 28, pannendienst = 6000, reserve = 12, naehe = 28}  -- preis: Cent je Prozent
 D.STROM = {raiden = true, cyclone = true, neon = true, tezeract = true, voltic = true, surge = true, khamelion = true, omnisegt = true, iwagen = true, virtue = true}
-D.WERKSTATT = {weit = 70000, warnung = 20, naehe = 32, reifen = 9000, bremsen = 7000, muster = {"auto repair", "autocare", "body shop", "autoshop", "auto shop", "customs", "repair & salvage", "tires", "auto center"}}
-D.SCHADEN = {bremse = {bremsen = 4}, sprung = {reifen = 3}, unfall = {bremsen = 3, reifen = 3}, gehweg = {reifen = 2}}
+D.WERKSTATT = {weit = 300000, warnung = 20, naehe = 32, reifen = 9000, bremsen = 7000, muster = {"auto repair", "autocare", "body shop", "autoshop", "auto shop", "customs", "repair & salvage", "tires", "auto center"}}
+D.SCHADEN = {bremse = {bremsen = 1}, sprung = {reifen = 1}, unfall = {bremsen = .5, reifen = 1}, gehweg = {reifen = .5}}
 
 -- ---- Flughafen, Termine, Wünsche, Steuern, Müdigkeit ----
 D.FLUGHAFEN = {x = -1540, y = -265, naehe = 170, vor = {1, 3}, takt_s = {12, 25}, zuschlag = 1000}

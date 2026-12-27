@@ -234,12 +234,12 @@ function S.aufraeumen(alles)
 end
 
 -- ---- Sprache ----
--- Der Hinweis unten links. Er bleibt nur so lange, wie man zum Lesen braucht, und ein neuer ersetzt den alten
-local hinweis_id
+-- Ein kurzer Text oben in der Mitte, karte.lua malt ihn. Er bleibt nur so lange, wie man zum Lesen braucht, und ein neuer
+-- ersetzt den alten. Nie vh.hud.hint nehmen: Das ist im Spiel ein großes Fenster, das beim Fahren alle Eingaben anhält
 function S.hinweis(text, titel, s)
-  text, titel = U(text), U(titel)
-  if hinweis_id then vh.hud.clear(hinweis_id, "hint") end
-  hinweis_id = vh.hud.hint(text, titel, s or math.max(2.5, math.min(5, 1 + (utf8.len(text) or #text) / 24)))
+  text = U(text)
+  if titel and titel ~= "Flitz" then text = U(titel) .. ": " .. text end
+  S.text = {t = text, bis = S.zeit() + 1000 * (s or math.max(3, math.min(6, 1.5 + (utf8.len(text) or #text) / 22)))}
 end
 function S.sag(wer, text, s) vh.hud.subtitle(U(wer) .. ": " .. U(text), s or 5) end
 function S.wahl(liste) return liste[math.random(#liste)] end

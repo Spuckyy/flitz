@@ -3,9 +3,19 @@ local D, W, S, U = require("daten"), require("wirtschaft"), require("spiel"), re
 local K = {}
 
 local function leer() return {schein = false, autos = {}, guthaben = 0, vorschuss = 0, bewertungen = {}, fahrten = 0, verdient = 0, ausgaben = 0, verlauf = {},
-  extras = {}, snacks = 0, gaeste = {}, gesperrt = {}, filter = {}, ziele = {}, funde = {}, bewerber = {}, modus = "fahrt", sprache = "auto", punkte = 0, sperre = 0, sauber = 0, blitzer = {}, termine = {}, woche = {}, abo = false, probe = false, richtung = false, miete = false, black = true, heikel = true, richtungen = {}, serie = 0, annehmen = "aus", tacho = "dienst", mph = false, tage = {}, muede = 0, angenommen = 0, abgelehnt = 0, raus = {}, start = D.START, schlecht = false, versichert = "", tag = {datum = "", umsatz = 0, fahrten = 0}} end
+  extras = {}, snacks = 0, gaeste = {}, gesperrt = {}, filter = {}, ziele = {}, funde = {}, bewerber = {}, modus = "fahrt", sprache = "auto", punkte = 0, sperre = 0, sauber = 0, blitzer = {}, termine = {}, woche = {}, abo = false, probe = false, richtung = false, miete = false, black = true, heikel = true, richtungen = {}, serie = 0, annehmen = "aus", tacho = "dienst", mph = false, tage = {}, muede = 0, neuteile = false, angenommen = 0, abgelehnt = 0, raus = {}, start = D.START, schlecht = false, versichert = "", tag = {datum = "", umsatz = 0, fahrten = 0}} end
 K.s = vh.store.get("stand", {})
-for k, v in pairs(leer()) do if K.s[k] == nil then K.s[k] = v end end
+-- Fehlt ein Feld oder steht von einer alten Version etwas anderes darin (gesperrt war bis 0.2 Ja/Nein, heute eine Liste), gilt der Anfangswert.
+-- Felder, die mit Ja/Nein anfangen, dürfen später etwas anderes enthalten, zum Beispiel das Abo.
+for k, v in pairs(leer()) do
+  local alt = K.s[k]
+  if alt == nil or type(v) ~= "boolean" and type(alt) ~= type(v) then K.s[k] = v end
+end
+-- Bis 0.9.3 nutzten sich Reifen und Bremsen viel zu schnell ab. Dafür gibt es einmal neue auf Kosten von Flitz
+if not K.s.neuteile then
+  K.s.neuteile = true
+  for _, a in ipairs(K.s.autos) do a.reifen, a.bremsen, a.warnung = 100, 100, nil end
+end
 U.setze(K.s.sprache)
 function K.speichern() vh.store.set("stand", K.s) end
 
@@ -28,7 +38,16 @@ end)
 function K.frag_geld() auftrag(0) end
 
 -- Bezahlt wird nur vom Flitz-Konto, nie mit privatem Geld. fn(true) oder fn(false, warum)
-function K.zahle(cent, wofuer, fn)
+-- noetig: Ohne das kann man nicht weiterfahren (Reifen, Bremsen, Strom, Untersuchung). Fehlt dafür Geld, legt Flitz es aus,
+-- das Konto geht ins Minus und die nächsten Fahrten gleichen es aus. Sonst käme man ohne Geld nie wieder online
+function K.zahle(cent, wofuer, fn, noetig)
+  if noetig and K.s.guthaben < cent then
+    local fehlt = cent - math.max(0, K.s.guthaben)
+    K.bussgeld(wofuer, cent)
+    K.speichern()
+    fn(true)
+    return S.hinweis(U("Flitz legt dir %s aus. Das zahlst du mit den nächsten Fahrten ab.", W.geld(fehlt)), "Flitz")
+  end
   if K.s.guthaben < cent then return fn(false, U("Dafür fehlen dir %s auf dem Flitz-Konto.", W.geld(cent - K.s.guthaben))) end
   K.bussgeld(wofuer, cent)
   K.speichern()
@@ -73,7 +92,7 @@ end
 function K.pleite() return K.s.vorschuss > 0 or K.s.guthaben < D.KONTO.pleite end
 -- Das bleibt auch nach einem Neuanfang: Einstellungen, Punkte, Sperren und was heute schon bezahlt oder verbraucht ist
 local BLEIBT = {}
-for w in ("sprache tacho mph black heikel annehmen filter gesperrt raus start punkte sperre sauber blitzer probe versichert richtungen muede"):gmatch("%a+") do BLEIBT[w] = true end
+for w in ("sprache tacho mph black heikel annehmen filter gesperrt raus start punkte sperre sauber blitzer probe versichert richtungen muede neuteile"):gmatch("%a+") do BLEIBT[w] = true end
 function K.neuanfang()
   for k, v in pairs(leer()) do if not BLEIBT[k] then K.s[k] = v end end
   startgeld()

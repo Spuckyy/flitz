@@ -30,7 +30,28 @@ local function zeige(was, schluessel, fn)
   vh.draw.layer(ebene[was])
 end
 
+-- Der Hinweistext, höchstens zwei bis drei Zeilen. Er hält nichts an und nimmt keine Eingaben
+local function hinweis()
+  local n = S.text
+  if not n then return end
+  if S.zeit() > n.bis then S.text = nil return end
+  local w, h = vh.screen()
+  local f = w and h / w or 9 / 16
+  zeige("hinweis", n.t .. "|" .. f, function()
+    local max, zeilen, breit = .74 * f, {""}, 0
+    for wort in n.t:gmatch("%S+") do
+      local neu = zeilen[#zeilen] == "" and wort or zeilen[#zeilen] .. " " .. wort
+      if zeilen[#zeilen] ~= "" and vh.text_width(neu, .024, 0) > max then zeilen[#zeilen + 1] = wort else zeilen[#zeilen] = neu end
+    end
+    for _, z in ipairs(zeilen) do breit = math.max(breit, vh.text_width(z, .024, 0)) end
+    breit = breit + .034 * f
+    vh.draw.gradient(.5 - breit / 2, .104, breit, .016 + #zeilen * .031, 0x1B2333B8, 0x1B2333B8, false, .010)
+    for i, z in ipairs(zeilen) do vh.draw.text(z, .5, .110 + (i - 1) * .031, .024, WEISS, 1) end
+  end)
+end
+
 function A.bild(app_offen)
+  hinweis()
   local k = A.karte
   if k and k.bis and S.zeit() > k.bis then
     A.waehle(nil)

@@ -868,20 +868,37 @@ function H.bediene(e)
 end
 
 -- ---- Die Kachel auf dem Startbildschirm ----
-local gezeigt
+-- Das Spiel zeigt für die Kachel nur sein graues Ersatzbild. Das eigene Logo malt Flitz selbst auf den Handybildschirm,
+-- eine eigene Bildsammlung im Spiel führte in 0.9.0 zum Absturz. Die Kachel folgt auf die des Spiels, vier in jeder Reihe.
+local gezeigt, platz, blick
+local function male_logo()
+  if not H.kachelbild or not platz then return end
+  local x, y, b = .191 + .2057 * (platz % 4), .373 + .1155 * (platz // 4), .156
+  vh.draw.image(H.kachelbild, x - b / 2, y - b / 4, b, b / 2)
+end
+local function male_start(n)
+  platz = n
+  nimm_auf("name", function()
+    male_logo()
+    vh.draw.gradient(.36, .85, .28, .055, GELB, GELB, false, .02)
+    vh.draw.text("Flitz", .5, .863, .027, TINTE, 1)
+  end)
+  nimm_auf("logo", male_logo)
+end
 function H.start()
   H.logo = vh.texture("logo.png")
+  H.kachelbild = vh.texture("kachel.png")
   H.kachel = vh.phone_app_add(H.APP, SYMBOL)
   if not H.kachel then vh.log(U("keine Kachel auf dem Handy, die App geht mit Bild auf")) end
   vh.phone.is_open()
   vh.phone.selected_app()
-  nimm_auf("name", function()
-    vh.draw.gradient(.36, .85, .28, .055, GELB, GELB, false, .02)
-    vh.draw.text("Flitz", .5, .863, .027, TINTE, 1)
-  end)
+  male_start(nil)
   nimm_auf("handy", H.male)
   vh.on("phone_select", function(_, e)
-    if type(e) == "table" and e.focused == H.APP and e.item == START then H.gewaehlt = true end
+    if type(e) == "table" and e.item == START then
+      H.daheim = false  -- eine App geht auf, da hat das Logo nichts zu suchen
+      if e.focused == H.APP then H.gewaehlt = true end
+    end
   end)
   vh.on("phone_card", function(_, e)
     if type(e) == "table" and e.id == H.sms then H.per_karte, H.tab, H.fokus, H.stapel = true, 1, 1, {} end
@@ -896,7 +913,16 @@ end
 function H.bild()
   local auf = vh.phone.is_open()
   H.handy_auf = auf
-  local unsere = auf and vh.phone.selected_app() == H.APP
+  local wahl = auf and vh.phone.selected_app() or nil
+  local unsere = auf and wahl == H.APP
+  -- Wandert die Auswahl, ist sicher der Startbildschirm zu sehen
+  if not auf then H.daheim, blick = false, nil
+  elseif wahl ~= blick then
+    H.daheim, blick = blick ~= nil, wahl
+    local n = #(vh.phone.home_apps() or {})
+    n = n > 0 and n < 16 and n or nil
+    if n ~= platz then male_start(n) end
+  end
   if not auf then H.per_karte = false end
   if not unsere then H.gewaehlt = false end
   if auf and (H.per_karte or unsere and H.gewaehlt) then
@@ -907,7 +933,7 @@ function H.bild()
   if H.offen == "tafel" and auf then H.offen = nil end
   if H.offen then H.bediene(eingaben()) end
   if H.offen == "tafel" then vh.draw.layer(ebene.tafel) end
-  local soll = H.offen == "handy" and "handy" or unsere and "name" or nil
+  local soll = H.offen == "handy" and "handy" or unsere and "name" or H.daheim and platz and "logo" or nil
   if soll ~= gezeigt then
     if soll then vh.phone.show(ebene[soll]) else vh.phone.hide() end
     gezeigt = soll

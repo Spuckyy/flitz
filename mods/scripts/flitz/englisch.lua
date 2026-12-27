@@ -86,7 +86,7 @@ return {
 ["Neue Reifen"] = "New tires", ["Neue Bremsen"] = "New brakes", ["%s, jetzt %d %%"] = "%s, now %d %%", ["Kaffee trinken"] = "Drink a coffee", ["%s, macht wacher"] = "%s, wakes you up",
 ["Akku"] = "Battery", ["Tank"] = "Fuel", ["Reifen"] = "Tires", ["Bremsen"] = "Brakes", ["Laden"] = "Charging", ["Tanken"] = "Refuelling", ["Kaffee"] = "Coffee",
 ["Der Akku ist voll."] = "The battery is full.", ["Der Tank ist voll."] = "The tank is full.", ["Neue Reifen sind drauf."] = "New tires are on.", ["Neue Bremsen sind drin."] = "New brakes are in.",
-["Schon wacher."] = "More awake already.", ["Pannendienst"] = "Roadside assistance", ["%s leer. Der Pannendienst hilft dir weiter: %s."] = "%s empty. Roadside assistance gets you going: %s.",
+["Flitz legt dir %s aus. Das zahlst du mit den nächsten Fahrten ab."] = "Flitz covers %s for you. You pay it off with your next rides.", ["Schon wacher."] = "More awake already.", ["Pannendienst"] = "Roadside assistance", ["%s leer. Der Pannendienst hilft dir weiter: %s."] = "%s empty. Roadside assistance gets you going: %s.",
 ["%s fast leer. In der App unter Auto findest du die nächste Tankstelle."] = "%s almost empty. The app shows the nearest station under Car.",
 ["Die Reifen sind fast am Ende. Fahr bald in eine Werkstatt."] = "Your tires are almost worn out. Go to a garage soon.",
 ["Die Bremsen sind fast am Ende. Fahr bald in eine Werkstatt."] = "Your brakes are almost worn out. Go to a garage soon.",
@@ -376,7 +376,7 @@ return {
 ["geht nicht: %s: %s"] = "failed: %s: %s", ["Ruckler: %s hat %.0f ms gebraucht"] = "Hitch: %s took %.0f ms", ["Zustand: Karosserie %.2f, Motor %.2f"] = "Condition: body %.2f, engine %.2f",
 ["Fahrt"] = "Ride", ["Alltag"] = "Daily business", ["App zeichnen"] = "Drawing the app", ["Gehwegsuche"] = "Sidewalk search", ["Modellsuche"] = "Model search",
 ["Tempolimit kommt vom Spiel: %.0f km/h"] = "Speed limit comes from the game: %.0f km/h", ["Fahrstil: das Spiel sagt nichts zu %s"] = "Driving style: the game reports nothing for %s",
-["Fahrstil: %s meldet im Stand, wird nicht mehr gewertet"] = "Driving style: %s reports while parked, ignored from now on", ["Fahrstil: %s erkannt"] = "Driving style: %s detected",
+["Fahrstil: %s meldet im Stand, wird nicht mehr gewertet"] = "Driving style: %s reports while parked, ignored from now on", ["Fahrstil: Vollbremsung von %.0f auf %.0f km/h"] = "Driving style: emergency stop from %.0f to %.0f km/h", ["Fahrstil: %s erkannt"] = "Driving style: %s detected",
 ["Abfahrt: %s"] = "Departure: %s", ["Kontrolle: %s"] = "Police stop: %s", ["Bestellung: %s"] = "Order: %s", ["keine Ebene: %s"] = "no layer: %s",
 
 ["keine Kachel auf dem Handy, die App geht mit Bild auf"] = "no tile on the phone, open the app with Page Up",

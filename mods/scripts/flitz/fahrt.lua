@@ -578,8 +578,10 @@ end
 -- Wie du fährst: der Fahrgast sagt was, die Laune sinkt, manchmal blitzt es
 local function fahrstil(f, t)
   for _, k in ipairs(B.tick(f.stil, t)) do
-    local warnung = k == "tempo" and not f.gewarnt  -- beim ersten Mal nur ein Wort
-    if warnung then
+    local warnung = k == "tempo" and not f.gewarnt or k == "bremse" and not f.gebremst  -- beim ersten Mal nur ein Wort
+    if warnung and k == "bremse" then
+      f.gebremst, f.stil.ruhe.bremse = true, t + 4000
+    elseif warnung then
       f.gewarnt, f.stil.ruhe.tempo = true, t + 4000
       if f.typ ~= "eilig" then hinweis(U("Hier sind %d %s erlaubt. Beim nächsten Mal kostet es Sterne.", Y.schild(f.stil.limit or 22), Y.einheit())) end
     else

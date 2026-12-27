@@ -22,7 +22,7 @@ local function einmal(was, text)
 end
 
 function B.neu(auto, t)
-  local b = {auto = auto, t = t, v = S.tempo(auto), blech = S.karosserie(auto), ruhe = {}, seit = {}, steht = nil, tempo_seit = nil, luft = nil, limit = nil, limit_bis = 0}
+  local b = {auto = auto, t = t, tempi = {{t, S.tempo(auto)}}, blech = S.karosserie(auto), ruhe = {}, seit = {}, steht = nil, tempo_seit = nil, luft = nil, limit = nil, limit_bis = 0}
   -- Was vor der Fahrt war, zählt nicht
   for _, k in ipairs(REIHE) do b.ruhe[k] = t + 1500 end
   return b
@@ -99,10 +99,17 @@ function B.tick(b, t)
     b.tempo_seit = nil
   end
 
-  -- Vollbremsung: über zwei Schritte gemessen, und nur wenn es kein Unfall war
-  local vor2 = b.v2 or b.v
-  if vor2 - v > 14 * (2 * dt / 1000) and v > .5 and t > (b.ruhe.unfall or 0) then melde("bremse", 6000) end
-  b.v2, b.v = b.v, v
+  -- Vollbremsung: aus über 70 km/h in einer Sekunde mehr als 55 km/h verloren, und nur wenn es kein Unfall war.
+  -- Autos im Spiel bremsen fast immer hart, darum kostet Anhalten im Stadtverkehr nie etwas
+  local alt = b.tempi
+  while alt[1] and t - alt[1][1] > 1050 do table.remove(alt, 1) end
+  local top = 0
+  for _, e in ipairs(alt) do top = math.max(top, e[2]) end
+  alt[#alt + 1] = {t, v}
+  if top > 19.4 and top - v > 15.3 and t > (b.ruhe.unfall or 0) then
+    einmal("bremse", U("Fahrstil: Vollbremsung von %.0f auf %.0f km/h", top * 3.6, v * 3.6))
+    melde("bremse", 8000)
+  end
 
   -- Sprung
   if S.in_luft(b.auto) then

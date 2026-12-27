@@ -3,7 +3,7 @@ local D, W, S, K, U = require("daten"), require("wirtschaft"), require("spiel"),
 local Z = {arbeitet = false}
 local TITEL = "Zulassung"
 
-local function bearbeite(preis, wofuer, danach)
+local function bearbeite(preis, wofuer, danach, noetig)
   if Z.arbeitet then return end
   Z.arbeitet = true
   K.zahle(preis, wofuer, function(ok, warum)
@@ -17,7 +17,7 @@ local function bearbeite(preis, wofuer, danach)
       K.speichern()
       Z.arbeitet = false
     end)
-  end)
+  end, noetig)
 end
 
 local function schein()
@@ -47,7 +47,7 @@ local function anmelden(auto)
   bearbeite(D.GEBUEHR.anmelden, {"Anmeldung %s", name}, function()
     table.insert(K.s.autos, {modell = schluessel, name = name, klasse = klasse, schild = schild, hu = D.HU_FAHRTEN, dreckig = false, fahrten = 0})
     S.hinweis(U("%s ist angemeldet. Du kannst online gehen.", name), TITEL)
-  end)
+  end, #K.s.autos == 0)
 end
 
 local function untersuchung(auto, e)
@@ -56,7 +56,7 @@ local function untersuchung(auto, e)
   bearbeite(D.GEBUEHR.hu, {"Hauptuntersuchung %s", e.name}, function()
     e.hu = D.HU_FAHRTEN
     S.hinweis(U("Bestanden. Gilt für %d Fahrten.", D.HU_FAHRTEN), TITEL)
-  end)
+  end, true)
 end
 
 -- Was man gerade beantragen kann: Liste aus {t = Text, preis = Cent, fn = Funktion}

@@ -1,4 +1,4 @@
-﻿FLITZ 0.9.1 - INSTALL GUIDE FOR VODKA CONTINUED
+﻿FLITZ 0.9.3 - INSTALL GUIDE FOR VODKA CONTINUED
 Made for VODKA Continued 1.1.2 and ViceHook 0.34.0.
 
 BEFORE YOU START
@@ -47,11 +47,11 @@ Arrow keys and Enter to choose, Backspace to go back. On a controller: D-pad, A/
 
 IF SOMETHING DOES NOT WORK
 Open mods\ViceHook.log and search for "Flitz".
-- "Flitz 0.9.1 is ready" is there ("Flitz 0.9.1 ist da" in a German game): the mod is loaded. Try Page Up.
+- "Flitz 0.9.3 is ready" is there ("Flitz 0.9.3 ist da" in a German game): the mod is loaded. Try Page Up.
 - No log file: ViceHook.dll is not in the right folder, or it is switched off in the launcher.
 - No line with Flitz: ViceLua.asi is missing, or the folder is not mods\scripts\flitz.
 - No money is paid out: FlitzGeld.asi is missing or switched off.
-- Grey tile on the phone: normal for now.
+- Grey tile on the phone: the Flitz logo appears as soon as you move around the home screen.
 - Crash when a save loads: you still have Flitz 0.9.0 or older. Update and delete the folder loose\flitz.
 - The game crashes: switch off all mods in the launcher, then turn them on again one by one.
 

@@ -14,13 +14,13 @@ function E.tanken(e, fn)
   K.zahle(E.tankpreis(e), strom(e) and "Laden" or "Tanken", function(ok, warum)
     if ok then e.tank, e.gewarnt = 100, nil K.speichern() end
     fn(ok, ok and (strom(e) and "Der Akku ist voll." or "Der Tank ist voll.") or warum)
-  end)
+  end, true)
 end
 function E.reparieren(e, teil, fn)
   K.zahle(D.WERKSTATT[teil], teil == "reifen" and "Neue Reifen" or "Neue Bremsen", function(ok, warum)
     if ok then e[teil], e.warnung = 100, nil K.speichern() end
     fn(ok, ok and (teil == "reifen" and "Neue Reifen sind drauf." or "Neue Bremsen sind drin.") or warum)
-  end)
+  end, true)
 end
 function E.kaffee(fn)
   K.zahle(D.MUEDE.kaffee_preis, "Kaffee", function(ok, warum)
@@ -30,7 +30,7 @@ function E.kaffee(fn)
       K.speichern()
     end
     fn(ok, ok and "Schon wacher." or warum)
-  end)
+  end, true)
 end
 -- Zeigt den Weg zum nächsten Ort aus einer Liste
 function E.weg_nach(z)
