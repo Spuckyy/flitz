@@ -2,6 +2,7 @@
 math.randomseed(vh.ticks())
 local S, K, A, F = require("spiel"), require("konto"), require("karte"), require("fahrt")
 local H, V, E, C, U = require("handy"), require("flotte"), require("alltag"), require("streife"), require("sprache")
+local M, L = require("markt"), require("liefern")
 
 U.pruefe()
 
@@ -26,6 +27,7 @@ vh.every(2000, function()
   S.aufraeumen()
   V.tick()
   S.miss("Alltag", E.tick, F.online)
+  S.miss("Markt", M.tick, F.online, F.f ~= nil or L.l ~= nil)
 end)
 vh.after(3000, K.frag_geld)
 -- Die Modelle der Fahrgäste schon jetzt nachschlagen, eins nach dem anderen, damit später nichts ruckelt

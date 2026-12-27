@@ -1,7 +1,7 @@
 -- Touren ohne Fahrgast: Essen ausliefern und Fundsachen zurückbringen.
 local D, W, S, K = require("daten"), require("wirtschaft"), require("spiel"), require("konto")
 local O, B, X, T = require("plaetze"), require("fahrstil"), require("faelle"), require("ziele")
-local C, U = require("streife"), require("sprache")
+local C, U, N = require("streife"), require("sprache"), require("abo")
 local L = {l = nil, leer = false, nach = nil}  -- nach(eintrag, rang): Folgen einer Bewertung, setzt fahrt.lua
 local STEHT = 1.2
 
@@ -50,7 +50,7 @@ local function fertig(l, t)
   local matsch = (100 - l.zustand) / 25
   local sterne = W.grenze(math.floor(5 - matsch - spaet * 1.5 + .5), 1, 5)
   local tipp = sterne >= 4 and math.random() < (sterne == 5 and .5 or .2) and math.max(100, math.floor(l.preis * (.1 + math.random() * .15) / 100 + .5) * 100) or 0
-  local summe = l.preis - math.floor(l.preis * K.rang().provision + .5) + tipp
+  local summe = l.preis - N.provision(l.preis) + tipp
   K.bewertet(sterne, l.name, sterne == 5 and "essen_top" or matsch > spaet * 1.5 and "essen_matsch" or sterne < 4 and "essen_spaet" or "ok")
   K.gutschrift({"Essen für %s", l.name}, summe)
   T.plus("essen", 1)

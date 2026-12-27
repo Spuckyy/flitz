@@ -3,7 +3,7 @@ local D, W, S, U = require("daten"), require("wirtschaft"), require("spiel"), re
 local K = {}
 
 local LEER = {schein = false, autos = {}, guthaben = 0, bewertungen = {}, fahrten = 0, verdient = 0, ausgaben = 0, verlauf = {},
-  extras = {}, snacks = 0, gaeste = {}, gesperrt = {}, filter = {}, ziele = {}, funde = {}, bewerber = {}, modus = "fahrt", sprache = "auto", punkte = 0, sperre = 0, sauber = 0, blitzer = {}, termine = {}, woche = {}, muede = 0, angenommen = 0, abgelehnt = 0, raus = {}, start = D.START, schlecht = false, versichert = "", tag = {datum = "", umsatz = 0, fahrten = 0}}
+  extras = {}, snacks = 0, gaeste = {}, gesperrt = {}, filter = {}, ziele = {}, funde = {}, bewerber = {}, modus = "fahrt", sprache = "auto", punkte = 0, sperre = 0, sauber = 0, blitzer = {}, termine = {}, woche = {}, abo = false, probe = false, richtung = false, richtungen = {}, serie = 0, annehmen = "aus", tage = {}, muede = 0, angenommen = 0, abgelehnt = 0, raus = {}, start = D.START, schlecht = false, versichert = "", tag = {datum = "", umsatz = 0, fahrten = 0}}
 K.s = vh.store.get("stand", {})
 for k, v in pairs(LEER) do if K.s[k] == nil then K.s[k] = v end end
 U.setze(K.s.sprache)
@@ -82,7 +82,11 @@ function K.buche(text, cent)
 end
 function K.heute()
   local d = S.datum()
-  if K.s.tag.datum ~= d then K.s.tag = {datum = d, umsatz = 0, fahrten = 0} end
+  if K.s.tag.datum ~= d then
+    if K.s.tag.umsatz > 0 or K.s.tag.fahrten > 0 then table.insert(K.s.tage, 1, K.s.tag) end
+    while #K.s.tage > 6 do table.remove(K.s.tage) end
+    K.s.tag = {datum = d, umsatz = 0, fahrten = 0, w = S.wochentag()}
+  end
   return K.s.tag
 end
 -- Bußgelder gehen sofort vom Guthaben ab, auch ins Minus

@@ -36,6 +36,19 @@ D.EXTRAS = {
   {id = "snacks", name = "Wasser und Snacks", preis = 1500, stueck = 5, text = "Fünf Portionen. Mehr Trinkgeld, weniger Übelkeit."},
 }
 
+-- ---- Fahrer-Abo. preis je Spieltag, an dem du fährst. provision: so viele Punkte weniger behält Flitz, aber nie unter mindestens.
+-- schneller: Bestellungen kommen so viel öfter. serie: Serienprämie mal so viel ----
+D.ABOS = {
+  {id = "plus", name = "Flitz Plus", preis = 800, provision = .05, mindestens = .05, richtungen = 3},
+  {id = "pro", name = "Flitz Pro", preis = 3500, provision = .08, mindestens = .02, richtungen = 99, versicherung = true, panne = true, schneller = 1.3},
+  {id = "max", name = "Flitz Max", preis = 6000, provision = 1, mindestens = 0, richtungen = 99, versicherung = true, panne = true, schneller = 1.6, serie = 2, schutz = true},
+}
+-- ---- Gefragtes Viertel, Zielrichtung, Serie, automatisch annehmen ----
+D.ZONE = {weit = {700, 3500}, faktor = {1.3, 1.4, 1.5, 1.6}, hoechstens = 2.2, stunden = {4, 6}}  -- stunden: im Spiel
+D.RICHTUNG = {frei = 1, da = 600, auswahl = 8}
+D.SERIE = {stufen = {{3, 500}, {6, 1200}, {10, 2500}}, zaehlt = {ok = true}, egal = {storno = true, polizei = true}}
+D.AUTOMATIK = {ab = 2000, sterne = 4.5}
+
 D.ANTRAG_S = 4            -- so lange dauert ein Antrag
 
 -- Was der Fahrgast übel nimmt. abzug: Sterne je Mal, max: höchstens so viel, bussgeld: Cent, blitzer: Chance darauf

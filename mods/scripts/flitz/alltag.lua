@@ -1,5 +1,6 @@
 -- Der Alltag eines Fahrers: Tank und Verschleiß, Müdigkeit, Punkte, Steuern, Vorbestellungen und die Schlange am Flughafen.
 local D, W, S, K, A, O, U = require("daten"), require("wirtschaft"), require("spiel"), require("konto"), require("karte"), require("plaetze"), require("sprache")
+local N = require("abo")
 local E = {schlange = nil, nah = {}}  -- nah: Tankstelle, Werkstatt oder Café, an dem du gerade stehst
 E.arbeitet = function() return false end  -- ob gerade eine Fahrt oder Lieferung läuft, setzt fahrt.lua
 
@@ -32,14 +33,17 @@ function E.kaffee(fn)
   end)
 end
 -- Zeigt den Weg zum nächsten Ort aus einer Liste
+function E.weg_nach(z)
+  local p = S.ort(S.ich())
+  S.ziel({x = z.x, y = z.y, z = p.z})
+  E.marke = {x = z.x, y = z.y}
+  return W.strecke(S.abstand(p, z) * 1.3)
+end
 function E.weg_zu(liste)
   local p = S.ort(S.ich())
   local o = O.naechster(p, 20000, liste)
   if not o then return end
-  local x, y = o[#o - 1], o[#o]
-  S.ziel({x = x, y = y, z = p.z})
-  E.marke = {x = x, y = y}
-  return W.strecke(S.abstand(p, E.marke) * 1.3)
+  return E.weg_nach({x = o[#o - 1], y = o[#o]})
 end
 
 local letzter_ort, letztes_auto
@@ -53,6 +57,10 @@ local function verbrauch(auto, e)
   e.reifen, e.bremsen = math.max(0, (e.reifen or 100) - ab), math.max(0, (e.bremsen or 100) - ab)
   if e.tank <= 0 then
     e.tank = D.TANK.reserve
+    if N.hat("panne") then
+      N.spart(D.TANK.pannendienst)
+      return S.hinweis(U("%s leer. Der Pannendienst hilft dir weiter und ist in deinem Abo enthalten.", E.wort(e)), "Flitz")
+    end
     K.bussgeld("Pannendienst", D.TANK.pannendienst)
     S.hinweis(U("%s leer. Der Pannendienst hilft dir weiter: %s.", E.wort(e), W.geld(D.TANK.pannendienst)), "Flitz")
   elseif e.tank < D.TANK.warnung and not e.gewarnt then

@@ -1,7 +1,7 @@
 -- Eine Fahrt von der Bestellung bis zur Bewertung.
 local D, W, S, K, A, P = require("daten"), require("wirtschaft"), require("spiel"), require("konto"), require("karte"), require("polizei")
 local B, O, G, T, X, L = require("fahrstil"), require("plaetze"), require("gaeste"), require("ziele"), require("faelle"), require("liefern")
-local C, E, U = require("streife"), require("alltag"), require("sprache")
+local C, E, U, N, M = require("streife"), require("alltag"), require("sprache"), require("abo"), require("markt")
 local F = {online = false, angebot = nil, f = nil, grund = nil}
 local naechstes = 0        -- wann die nächste Bestellung kommt
 local STEHT = 1.2          -- langsamer als das zählt als angehalten, m/s
@@ -25,13 +25,18 @@ end
 local function plane()
   local n = W.nachfrage(S.stunde(), S.wochentag(), false)
   local gut = W.grenze(K.schnitt() - 3.5, .3, 1.4)
-  naechstes = S.zeit() + (12 + math.random() * 30) * 1000 / (n + .35) / gut
+  naechstes = S.zeit() + (12 + math.random() * 30) * 1000 / (n + .35) / gut / (N.hat("schneller") or 1)
 end
 function F.geh_online()
   local warum = K.einwand(S.auto())
   if warum then return hinweis(warum) end
   local heute = S.datum()
-  if K.s.versichert ~= heute then
+  N.tag()
+  if K.s.versichert ~= heute and N.hat("versicherung") then
+    K.s.versichert = heute
+    N.spart(D.GEBUEHR.versicherung)
+    K.speichern()
+  elseif K.s.versichert ~= heute then
     K.s.versichert = heute
     K.s.guthaben, K.s.ausgaben = K.s.guthaben - D.GEBUEHR.versicherung, K.s.ausgaben + D.GEBUEHR.versicherung
     K.buche("Tagesversicherung", -D.GEBUEHR.versicherung)
@@ -57,6 +62,11 @@ end
 local function biete(a, titel)
   a.bis = S.zeit() + D.ANGEBOT_S * 1000
   F.angebot = a
+  if M.nimmt_an(a) then
+    A.melde(U("Automatisch angenommen: %s nach %s, %s.", a.name, a.zielname, W.geld(a.summe or a.preis)))
+    F.annehmen()
+    return true
+  end
   a.karte = {titel = U("%s: %s", titel, W.geld(a.summe or a.preis)) .. (a.aufschlag > 1 and "  " .. U("(%s-fach)", W.sterne(a.aufschlag)) or ""),
     text = U("%s, %s Sterne, nach %s, %s", a.name, W.sterne(a.sterne), a.zielname, W.strecke(a.meter)),
     optionen = {"Annehmen", "Ablehnen"}, dauer = D.ANGEBOT_S,
@@ -93,7 +103,7 @@ function F.neues_angebot(typ, extra)
   local r = flug and S.strasse_um(ich, 20, 100, 14) or S.strasse_um(ich, 140, 420, 14) or S.strasse_um(ich, 60, 200, 8)
   if not r then return false end
   if flug then typ = S.wahl({"tourist", "tourist", "eilig", "normal"}) end
-  local ziel = flug and O.zwischen(r.pos, 2600, 6500) or ziel_ab(r.pos)
+  local ziel = flug and O.zwischen(r.pos, 2600, 6500) or M.richtung_ziel(r.pos) or ziel_ab(r.pos)
   if not ziel then return false end
   local auto = S.auto()
   local e = auto and K.eintrag(auto)
@@ -107,6 +117,9 @@ function F.neues_angebot(typ, extra)
     a = jemand(typ or W.typ(S.stunde(), math.random(), schlecht, K.s.filter))
   end
   local _, auf = F.lage()
+  local gefragt
+  auf, gefragt = M.aufschlag(auf, r.pos)
+  if not flug and not a.zusatz then a.zusatz = gefragt and "Gefragtes Viertel" or K.s.richtung and U("Richtung %s", K.s.richtung.n) or nil end
   local ende = {x = ziel[3], y = ziel[4]}
   local strecke, titel = S.abstand(ende, r.pos), stamm and "Stammgast" or flug and "Flughafenfahrt" or "Neue Fahrt"
   if flug then a.zusatz = U("Vom Flughafen, %s Zuschlag", W.geld(D.FLUGHAFEN.zuschlag)) end
@@ -120,7 +133,7 @@ function F.neues_angebot(typ, extra)
       a.halt = {art = "laden", x = laden[3], y = laden[4], name = laden[1]}
       strecke, titel, a.zusatz = lang, "Fahrt mit Zwischenstopp", U("Kurzer Halt: %s", laden[1])
     end
-  elseif extra == "geteilt" or not extra and z > 1 - D.HALT.geteilt and z < 1 then
+  elseif extra == "geteilt" or not extra and not K.s.richtung and z > 1 - D.HALT.geteilt and z < 1 then
     local ort, lang = O.auf_dem_weg(r.pos, ende)
     local ziel2 = O.zwischen(ende, 400, 2200)
     local _, _, _, plaetze = S.modell(auto)
@@ -177,6 +190,7 @@ function F.annehmen()
 end
 function F.ablehnen()
   if not F.angebot then return end
+  if not F.angebot.essen then M.serie_aus() end
   A.weg(F.angebot.karte)
   F.angebot = nil
   K.s.abgelehnt = K.s.abgelehnt + 1
@@ -201,7 +215,7 @@ local function abrechnung(f, art)
     end
     if f.typ == "junkie" and math.random() < .2 then
       r.geplatzt = true
-      r.ersatz = K.s.extras.kamera and r.preis or r.preis // 2 // 100 * 100
+      r.ersatz = (K.s.extras.kamera or N.hat("schutz")) and r.preis or r.preis // 2 // 100 * 100
       r.preis, r.trinkgeld = 0, 0
     end
   elseif art == "stehengelassen" then
@@ -210,14 +224,13 @@ local function abrechnung(f, art)
     r.sterne, r.preis = 1, math.floor(f.preis * anteil / 200) * 100
   elseif art == "storno" then
     r.preis = D.GEBUEHR.storno
-    if math.random() < (K.s.extras.kamera and .95 or .25) then r.ersatz = math.floor(f.preis * math.max(.3, anteil) / 100) * 100 end
+    if N.hat("schutz") or math.random() < (K.s.extras.kamera and .95 or .25) then r.ersatz = math.floor(f.preis * math.max(.3, anteil) / 100) * 100 end
   elseif art == "rauswurf" or art == "polizei" then
     r.preis = math.floor(f.preis * anteil / 100) * 100
     if K.s.extras.kamera or art == "polizei" then r.sterne, r.wieso = nil, nil end  -- Flitz glaubt dir und löscht die Rachebewertung
     if art == "polizei" and K.s.extras.kamera then r.ersatz = 2500 end
   end
-  local rang = K.rang()
-  r.provision = math.floor(r.preis * rang.provision + .5)
+  r.provision = N.provision(r.preis)
   r.summe = r.preis - r.provision + r.trinkgeld + r.ersatz
   return r
 end
@@ -238,7 +251,7 @@ local function folgen(eintrag, vorher)
   end
   local rang, nr = K.rang()
   if was or nr == vorher then return end
-  A.melde(U("%s: %s. Flitz behält jetzt %d %% von jeder Fahrt.", nr > vorher and "Aufgestiegen" or "Abgestiegen", rang.name, math.floor(rang.provision * 100 + .5)))
+  A.melde(U("%s: %s. Flitz behält jetzt %d %% von jeder Fahrt.", nr > vorher and "Aufgestiegen" or "Abgestiegen", rang.name, math.floor(N.satz() * 100 + .5)))
 end
 
 F.folgen = folgen
@@ -293,6 +306,7 @@ local function schluss(art)
   T.nach_fahrt(f, r)
   X.nach_fahrt(f, r)
   E.nach_fahrt(f, r, f.eintrag and f.eintrag.klasse or "standard")
+  local serie = M.nach_fahrt(art)
   K.speichern()
   F.letzte = r
   local zeilen = {r.trinkgeld > 0 and U("%s mit %s Trinkgeld", W.geld(r.summe), W.geld(r.trinkgeld)) or W.geld(r.summe)}
@@ -301,6 +315,7 @@ local function schluss(art)
   if r.geplatzt then zeilen[#zeilen + 1] = U("Die Karte von %s wurde abgelehnt.", f.name) end
   if art == "storno" then zeilen[#zeilen + 1] = U(r.ersatz > 0 and "Dein Einspruch gegen die Stornierung war erfolgreich." or "Dein Einspruch wurde abgelehnt. Eine Dashcam hätte geholfen.") end
   if f.eintrag and f.eintrag.hu <= 0 then zeilen[#zeilen + 1] = U("Die Hauptuntersuchung ist fällig.") end
+  if serie then zeilen[#zeilen + 1] = serie end
   if gast then zeilen[#zeilen + 1] = gast end
   hinweis(table.concat(zeilen, " "))
   folgen(f.eintrag, rang)
@@ -412,6 +427,7 @@ function F.abbrechen()
   if not f then return end
   if f.phase == "anfahrt" or f.phase == "einsteigen" then
     K.bewertet(2, f.name, "spaet")
+    M.serie_aus()
     K.speichern()
     hinweis(U("Du hast die Fahrt mit %s abgesagt. Das gibt zwei Sterne.", f.name))
     if f.auto and S.sitzt(f.ped, f.auto) then S.aussteigen(f.ped) end
@@ -700,6 +716,7 @@ function PHASE.anfahrt(f, t)
   local d = S.abstand(S.ort(ich), f.start)
   if t > f.frist and d > 40 then
     K.bewertet(3, f.name, "spaet")
+    M.serie_aus()
     hinweis(U("%s wollte nicht länger warten und hat storniert.", f.name))
     return schluss("vorher")
   end

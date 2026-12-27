@@ -1,4 +1,4 @@
-# Flitz 0.5.0 (beta)
+# Flitz 0.6.0 (beta)
 
 by nukkye
 
@@ -21,6 +21,13 @@ Flitz turns you into a ride-hailing driver. Everything runs through its own app 
 - A patrol that has to see you to pull you over: admit it, make an excuse or show your dashcam
 - Licence points, suspended licence, retraining, fixed speed cameras
 - Call the police on passengers who refuse to leave
+
+## Driver plan and earning more
+- Three driver plans, paid with in-game money only on days you drive: lower commission, included insurance, faster orders. First day free, and the app shows what you paid and saved
+- Busy districts with higher fares, destination mode for rides that go your way
+- Streak bonus for rides in a row, auto-accept, earnings of the last days
+
+![Driver plans, rendered preview](bilder/4-abo.png)
 
 ## Car and money
 - Licence, registration, inspection, fuel or battery, tyres, brakes, cleaning

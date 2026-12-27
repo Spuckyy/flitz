@@ -1,5 +1,6 @@
 -- Angestellte Fahrer. Jeder braucht ein eigenes angemeldetes Auto und fährt Schichten, solange du spielst.
 local D, W, S, K, A, U = require("daten"), require("wirtschaft"), require("spiel"), require("konto"), require("karte"), require("sprache")
+local N = require("abo")
 local V = {nach = nil}  -- nach(eintrag, rang): Folgen einer Bewertung, setzt fahrt.lua
 
 -- Drei Bewerber je Spieltag. k: Können 2 bis 5
@@ -56,8 +57,8 @@ local function schicht(a)
   local roh = 0
   for _ = 1, n do roh = roh + math.random(D.FLOTTE.preis[1], D.FLOTTE.preis[2]) * D.KLASSEN[a.klasse].faktor end
   a.hu, a.fahrten, f.fahrten = a.hu - n, (a.fahrten or 0) + n, f.fahrten + n
-  local rang, nr = K.rang()
-  local gewinn = math.floor(roh * (1 - rang.provision) * (1 - f.anteil / 100) + .5)
+  local _, nr = K.rang()
+  local gewinn = math.floor((roh - N.provision(roh)) * (1 - f.anteil / 100) + .5)
   local z = math.random()
   if f.k <= 3 and z < .04 then  -- in die eigene Tasche
     A.melde(U("%s hat angeblich nichts verdient. Der Tank ist trotzdem leer.", f.n))

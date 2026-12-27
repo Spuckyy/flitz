@@ -1,4 +1,4 @@
-﻿FLITZ 0.5.0 - INSTALL GUIDE FOR VODKA CONTINUED
+﻿FLITZ 0.6.0 - INSTALL GUIDE FOR VODKA CONTINUED
 Made for VODKA Continued 1.1.2 and ViceHook 0.34.0.
 
 BEFORE YOU START
@@ -51,7 +51,7 @@ Arrow keys and Enter to choose, Backspace to go back. On a controller: D-pad, A/
 
 IF SOMETHING DOES NOT WORK
 Open mods\ViceHook.log and search for "Flitz".
-- "Flitz 0.5.0 is ready" is there ("Flitz 0.5.0 ist da" in a German game): the mod is loaded. Try Page Up.
+- "Flitz 0.6.0 is ready" is there ("Flitz 0.6.0 ist da" in a German game): the mod is loaded. Try Page Up.
 - No log file: ViceHook.dll is not in the right folder, or it is switched off in the launcher.
 - No line with Flitz: ViceLua.asi is missing, or the folder is not mods\scripts\flitz.
 - No money is paid out: FlitzGeld.asi is missing or switched off.

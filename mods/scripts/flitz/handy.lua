@@ -4,6 +4,7 @@ local D, W, S, K = require("daten"), require("wirtschaft"), require("spiel"), re
 local A, F, Z, P = require("karte"), require("fahrt"), require("amt"), require("polizei")
 local G, T, X, L, V = require("gaeste"), require("ziele"), require("faelle"), require("liefern"), require("flotte")
 local C, E, O, U = require("streife"), require("alltag"), require("plaetze"), require("sprache")
+local N, M = require("abo"), require("markt")
 local H = {offen = nil, tab = 1, fokus = 1, stapel = {}}  -- stapel: geöffnete Unterseiten, zurück geht eine Ebene hoch
 
 H.APP = vh.joaat("flitz_fahrdienst")
@@ -228,6 +229,101 @@ local function seite_termin(z)
     return k, y
   end
 end
+-- ---- Abo, Zielrichtung, automatisch annehmen, letzte Tage ----
+local function prozent(v) return U("%d %%", math.floor(v * 100 + .5)) end
+local function seite_abo(y)
+  y = titel("Fahrer-Abo", y)
+  local a, gebucht = K.s.abo, N.gebucht()
+  if gebucht then
+    y = zeile("Dein Abo", gebucht.name, y, GRUEN)
+    y = zeile("Bisher bezahlt", W.geld(a.bezahlt), y)
+    y = zeile("Bisher gespart", W.geld(a.gespart), y, a.gespart >= a.bezahlt and GRUEN or ROT)
+    if N.ruht() then y = absatz("Ruht unter 3 Sternen und kostet solange nichts.", RAND, y, .020, ROT, .88)
+    elseif a.danach then y = absatz(a.danach == "ende" and "Gekündigt. Heute gilt es noch." or U("Ab morgen: %s.", N.plan(a.danach).name), RAND, y, .020, GRAU, .88) end
+  else
+    y = absatz(U("Kostet nur an Spieltagen, an denen du fährst.") .. (K.s.probe and "" or " " .. U("Der erste Tag ist gratis.")), RAND, y, .021, GRAU, .88)
+  end
+  y = y + .010
+  -- Was das gewählte Abo kann
+  local p = D.ABOS[H.fokus] or gebucht or D.ABOS[1]
+  karte(RAND, y, .89, .262, WEISS)
+  text(p.name, RAND + .04, y + .012, .028, TINTE)
+  text(U("%s am Tag", W.geld(p.preis)), 1 - RAND - .04, y + .016, .022, TINTE, 2)
+  local punkte = {U("Flitz behält %s statt %s", prozent(N.satz(p)), prozent(K.rang().provision)), p.richtungen > 9 and "Zielrichtung, so oft du willst" or U("Zielrichtung %d-mal am Tag", p.richtungen)}
+  if p.versicherung then punkte[#punkte + 1] = "Versicherung und Pannendienst gratis" end
+  if p.schneller then punkte[#punkte + 1] = U("Bestellungen kommen %s-mal so schnell", W.sterne(p.schneller)) end
+  if p.serie then punkte[#punkte + 1] = "Doppelte Serienprämie" end
+  if p.schutz then punkte[#punkte + 1] = "Geprellte Fahrten werden voll ersetzt" end
+  for i, t in ipairs(punkte) do
+    rect(RAND + .04, y + .034 + i * .033, .012, .006, GELB)
+    text(kuerze(t, .020, .76), RAND + .075, y + .026 + i * .033, .020, GRAU)
+  end
+  local k = {}
+  for i, o in ipairs(D.ABOS) do
+    local mein = gebucht == o
+    k[i] = knopf(mein and U("%s, dein Abo", o.name) or o.name, function() N.buche(o.id, antwort) end,
+      mein and (a.danach and "Drücken und behalten" or "Läuft") or U("%s je Spieltag", W.geld(o.preis)), mein and GRUEN or nil)
+  end
+  if gebucht and a.danach ~= "ende" then k[#k + 1] = knopf("Abo kündigen", function() N.kuendige(antwort) end, "Geht jeden Tag", ROT) end
+  return k, y + .276
+end
+local function abo_knopf()
+  local p = N.gebucht()
+  return knopf("Fahrer-Abo", tief(seite_abo), p and (N.ruht() and U("%s, ruht", p.name) or p.name) or K.s.probe and "Weniger abgeben, mehr verdienen" or "Der erste Tag ist gratis", not p and GRUEN or nil)
+end
+local function seite_richtung(y)
+  y = titel("Zielrichtung", y)
+  local r = K.s.richtung
+  if r then
+    y = absatz(U("Du bekommst nur Fahrten Richtung %s.", r.n), RAND, y, .021, TINTE, .88) + .012
+    return {knopf("Ausschalten", function() M.richtung_aus() hoch() end, "Wieder Fahrten in alle Richtungen")}, y
+  end
+  local rest = M.richtung_rest()
+  y = absatz("Wähl ein Viertel. Dann kommen nur Fahrten, die dich näher heranbringen.", RAND, y, .021, GRAU, .88)
+  y = zeile("Heute noch", rest > 9 and "So oft du willst" or U("%d-mal", math.max(0, rest)), y + .006, rest <= 0 and ROT or nil) + .008
+  local k = {}
+  for i, v in ipairs(O.viertel_um(S.ort(S.ich()), 1000, 9000)) do
+    if i > D.RICHTUNG.auswahl then break end
+    k[i] = knopf(v.n, function()
+      local ok, t = M.richtung_setzen(v)
+      sag(t)
+      if ok then hoch() end
+    end, U("%s entfernt", W.strecke(v.d)))
+  end
+  if #k == 0 then k[1] = knopf("Zurück", hoch) end
+  return k, y
+end
+local function seite_annehmen(y)
+  y = titel("Automatisch annehmen", y)
+  y = absatz("Dann musst du beim Fahren nicht aufs Handy schauen.", RAND, y, .021, GRAU, .88) + .012
+  local k = {}
+  for i, w in ipairs({{"aus", "Aus", "Du entscheidest jedes Mal"}, {"gute", "Nur gute Fahrten", U("Ab %s und %s Sternen", W.geld(D.AUTOMATIK.ab), W.sterne(D.AUTOMATIK.sterne))}, {"alle", "Alle", "Auch schwierige Fahrgäste"}}) do
+    local an = K.s.annehmen == w[1]
+    k[i] = knopf(w[2], function() K.s.annehmen = w[1] K.speichern() end, an and "Ausgewählt" or w[3], an and GRUEN or nil)
+  end
+  return k, y
+end
+local TAGE = {[0] = "So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"}
+local function seite_tage(y)
+  y = titel("Letzte Tage", y)
+  local l, max, summe, fahrten = {}, 1, 0, 0
+  if K.s.tag.umsatz > 0 or K.s.tag.fahrten > 0 then l[1] = K.s.tag end
+  for _, t in ipairs(K.s.tage) do if #l < 7 then l[#l + 1] = t end end
+  for _, t in ipairs(l) do max, summe, fahrten = math.max(max, t.umsatz), summe + t.umsatz, fahrten + t.fahrten end
+  if #l == 0 then return {knopf("Zurück", hoch)}, absatz("Noch leer. Nach deiner ersten Fahrt siehst du hier jeden Tag.", RAND, y, .021, GRAU, .88) + .012 end
+  for i, t in ipairs(l) do
+    local heute = t.datum == S.datum()
+    text(heute and "Heute" or TAGE[t.w] or "", RAND, y + .004, .021, TINTE)
+    rect(.20, y + .006, .48, .020, LINIE)
+    rect(.20, y + .006, .48 * t.umsatz / max, .020, heute and GRUEN or GELB)
+    text(W.geld(t.umsatz), 1 - RAND, y + .004, .021, TINTE, 2)
+    y = y + .042
+  end
+  y = zeile("Zusammen", W.geld(summe), y + .012)
+  y = zeile("Fahrten", tostring(fahrten), y)
+  if fahrten > 0 then y = zeile("Im Schnitt je Fahrt", W.geld(summe // fahrten), y) end
+  return {knopf("Zurück", hoch)}, y + .012
+end
 local function seite_blitzer(y)
   y = titel("Bekannte Blitzer", y)
   if #K.s.blitzer == 0 then y = absatz("Du wurdest noch nirgends geblitzt. Feste Blitzer stehen immer an derselben Stelle und werden hier gemerkt.", RAND, y, .021, GRAU, .88) end
@@ -266,8 +362,14 @@ local function offenes(k)
   if K.s.beschwerde then k[#k + 1] = knopf(U("Beschwerde von %s", K.s.beschwerde.n), tief(seite_beschwerde), "Wartet auf deine Antwort", ROT) end
   if G.offen then k[#k + 1] = knopf(U("%s bewerten", G.offen.n), tief(seite_bewerten), "Deine letzte Fahrt") end
   for _, s in ipairs(K.s.funde) do k[#k + 1] = knopf(U("Fundsache von %s", s.n), tief(seite_fund(s)), (U(s.was):gsub("^%l", string.upper))) end
+  local z = M.zone
+  if z and F.online then
+    k[#k + 1] = knopf(U("Gefragt: %s", z.n), function() sag(U("Auf der Karte markiert, %s.", E.weg_nach(z))) end, U("%s-fache Preise bis %s Uhr", W.sterne(z.faktor), E.uhrzeit(z.bis)), GRUEN)
+  end
   k[#k + 1] = knopf("Tagesziele", tief(seite_ziele), U("%d von 3 geschafft", T.geschafft()))
   if K.s.schein then
+    k[#k + 1] = knopf("Zielrichtung", tief(seite_richtung), K.s.richtung and U("Nur Fahrten Richtung %s", K.s.richtung.n) or "Aus", K.s.richtung and GRUEN or nil)
+    k[#k + 1] = knopf("Automatisch annehmen", tief(seite_annehmen), K.s.annehmen == "alle" and "Alle" or K.s.annehmen == "gute" and "Nur gute Fahrten" or "Aus", K.s.annehmen ~= "aus" and GRUEN or nil)
     local essen = K.s.modus == "essen"
     k[#k + 1] = knopf(essen and "Wieder Fahrgäste fahren" or "Essen ausliefern", function()
       if not essen and K.schnitt() < D.SCHLECHT then return sag("Unter 3 Sternen gibt es keine Lieferungen.") end
@@ -309,7 +411,7 @@ local function seite_fahrten(y)
     if a.aufschlag > 1 then text(U("%s-facher Tarif", W.sterne(a.aufschlag)), 1 - RAND - .04, y + .178, .021, GRUEN, 2) end
     y = y + .25
     rect(RAND, y, .89 * W.grenze((a.bis - S.zeit()) / (D.ANGEBOT_S * 1000), 0, 1), .006, GELB)
-    return {knopf("Annehmen", F.annehmen, nil, GRUEN), knopf("Ablehnen", F.ablehnen)}, y + .024
+    return {knopf("Annehmen", F.annehmen, nil, GRUEN), knopf("Ablehnen", F.ablehnen, not a.essen and K.s.serie > 0 and U("Beendet deine Serie von %s", W.zahl_fahrten(K.s.serie)) or nil)}, y + .024
   end
   local l = L.l
   if l then
@@ -373,6 +475,10 @@ local function seite_fahrten(y)
   local heute = K.s.tag.datum == S.datum() and K.s.tag or {umsatz = 0, fahrten = 0}
   y = zeile("Heute verdient", W.geld(heute.umsatz), y)
   y = zeile("Fahrten heute", tostring(heute.fahrten), y)
+  if K.s.serie > 0 then
+    local ab, lohn = M.stufe(K.s.serie)
+    y = zeile(U("Serie: %d", K.s.serie), U("%s bei %d", W.geld(lohn * (N.hat("serie") or 1)), ab), y, GRUEN)
+  end
   local l = F.letzte
   if l then
     y = zeile(U("Letzte Fahrt mit %s", l.name), l.sterne and W.zahl_sterne(l.sterne) or "Keine Wertung", y)
@@ -392,7 +498,7 @@ local function seite_fahrten(y)
     if S.auto() and not K.gesperrt(S.auto()) or not K.s.schein then k[1] = knopf("Zur Anmeldung", function() H.tab, H.fokus = 2, 1 end, nil, GRUEN) end
     return offenes(k), y
   end
-  local kosten = K.s.versichert ~= S.datum() and U("Tagesversicherung %s", W.geld(D.GEBUEHR.versicherung)) or nil
+  local kosten = K.s.versichert ~= S.datum() and not (N.gebucht() and N.gebucht().versicherung and not N.ruht()) and U("Tagesversicherung %s", W.geld(D.GEBUEHR.versicherung)) or nil
   return offenes({knopf("Online gehen", F.geh_online, kosten, GRUEN)}), y + .012
 end
 
@@ -508,7 +614,7 @@ local function seite_geld(y)
     K.auszahlen(function(ok, was)
       if ok then S.hinweis(U("%s sind jetzt in deiner Geldbörse.", W.geld(was * 100)), "Flitz") else meldung(false, was) end
     end)
-  end)}, math.max(y + .014, .70)
+  end), abo_knopf(), knopf("Letzte Tage", tief(seite_tage), "Dein Umsatz je Spieltag")}, math.max(y + .014, .70)
 end
 
 -- Die Sprache: wie das Spiel oder fest. Die Namen der Sprachen stehen immer in ihrer eigenen Sprache
@@ -535,13 +641,13 @@ local function seite_profil(y)
   sterne(.38, y + .030, math.floor(schnitt + .5), .017)
   y = y + .074
   y = zeile("Rang", rang.name, y)
-  y = zeile("Flitz behält", ("%d %%"):format(math.floor(rang.provision * 100 + .5)), y)
+  y = zeile("Flitz behält", prozent(N.satz()), y)
   y = zeile("Fahrten", tostring(K.s.fahrten), y)
   y = zeile("Punkte", U(K.s.sperre > 0 and "%d von %d, Schein gesperrt" or "%d von %d", K.s.punkte, D.PUNKTE.max), y, K.s.punkte >= D.PUNKTE.max - 2 and ROT or nil)
   y = zeile("Müdigkeit", ("%d %%"):format(K.s.muede // 1), y, K.s.muede >= D.MUEDE.warnung and ROT or nil)
   local naechster = D.RAENGE[nr + 1]
   if naechster then
-    y = absatz(U("%s ab %d Fahrten und %s Sternen. Dann behält Flitz nur noch %d %%.", naechster.name, naechster.fahrten, W.sterne(naechster.schnitt),
+    y = absatz(U(N.aktiv() and "%s ab %d Fahrten und %s Sternen. Ohne Abo behält Flitz dann %d %%." or "%s ab %d Fahrten und %s Sternen. Dann behält Flitz nur noch %d %%.", naechster.name, naechster.fahrten, W.sterne(naechster.schnitt),
       math.floor(naechster.provision * 100 + .5)), RAND, y, .020, GRAU, .88)
   end
   if schnitt < D.SCHLECHT then
@@ -558,7 +664,7 @@ local function seite_profil(y)
     text(kuerze(b.t, .020, .88), RAND, y + .026, .020, GRAU)
     y = y + .062
   end
-  return {knopf("Einstellungen", tief(seite_einstellungen), U("Sprache: %s", U.en and "English" or "Deutsch")), knopf("Stammgäste", tief(seite_gaeste), tostring(#K.s.gaeste)), knopf("Gesperrte Fahrgäste", tief(seite_gesperrt), tostring(#K.s.gesperrt)), knopf("Bekannte Blitzer", tief(seite_blitzer), tostring(#K.s.blitzer))}, math.max(y, .638)
+  return {knopf("Einstellungen", tief(seite_einstellungen), U("Sprache: %s", U.en and "English" or "Deutsch")), abo_knopf(), knopf("Stammgäste", tief(seite_gaeste), tostring(#K.s.gaeste)), knopf("Gesperrte Fahrgäste", tief(seite_gesperrt), tostring(#K.s.gesperrt)), knopf("Bekannte Blitzer", tief(seite_blitzer), tostring(#K.s.blitzer))}, math.max(y, .638)
 end
 
 local SEITEN = {{"Fahrten", seite_fahrten}, {"Auto", seite_auto}, {"Extras", seite_extras}, {"Geld", seite_geld}, {"Profil", seite_profil}}
