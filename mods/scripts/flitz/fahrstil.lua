@@ -28,7 +28,9 @@ function B.neu(auto, t)
   return b
 end
 
--- Das Tempolimit der Straße in m/s. Ohne Antwort gilt Stadttempo
+-- Ab hier gilt es als zu schnell
+function B.grenze(limit) return limit * 1.35 + 3 end
+-- Das Tempolimit der Straße in m/s und ob das Spiel es kennt. Ohne Antwort gilt Stadttempo
 function B.limit(p)
   local h, spuren = vh.buffer(16), vh.buffer(16)
   local ok, knoten = pcall(vh.native, "PATHFIND::GET_NTH_CLOSEST_VEHICLE_NODE_ID_WITH_HEADING", p, 1, h, spuren, 1, 3.0, false)
@@ -36,10 +38,10 @@ function B.limit(p)
     local gut, v = pcall(vh.native, "_UNNAMED::_0x59394921903842F9", knoten, false)  -- _GET_ROAD_NODE_SPEED_LIMIT
     if gut and type(v) == "number" and v > 3 and v < 60 then
       einmal("limit", U("Tempolimit kommt vom Spiel: %.0f km/h", v * 3.6))
-      return v
+      return v, true
     end
   end
-  return 22.0
+  return 22.0, false
 end
 
 -- -> Liste der Vergehen aus diesem Schritt
@@ -88,8 +90,8 @@ function B.tick(b, t)
   end
 
   -- Tempo
-  if t >= b.limit_bis then b.limit, b.limit_bis = B.limit(S.ort(b.auto)), t + 1500 end
-  b.zu_schnell = v > b.limit * 1.35 + 3
+  if t >= b.limit_bis then b.limit, b.limit_bis = (B.limit(S.ort(b.auto))), t + 1500 end
+  b.zu_schnell = v > B.grenze(b.limit)
   if b.zu_schnell then
     b.tempo_seit = b.tempo_seit or t
     if t - b.tempo_seit > 3000 then melde("tempo", 8000) end

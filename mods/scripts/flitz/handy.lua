@@ -5,6 +5,7 @@ local A, F, Z, P = require("karte"), require("fahrt"), require("amt"), require("
 local G, T, X, L, V = require("gaeste"), require("ziele"), require("faelle"), require("liefern"), require("flotte")
 local C, E, O, U = require("streife"), require("alltag"), require("plaetze"), require("sprache")
 local N, M = require("abo"), require("markt")
+local Y = require("tacho")
 local H = {offen = nil, tab = 1, fokus = 1, stapel = {}}  -- stapel: geöffnete Unterseiten, zurück geht eine Ebene hoch
 
 H.APP = vh.joaat("flitz_fahrdienst")
@@ -617,6 +618,19 @@ local function seite_geld(y)
   end), abo_knopf(), knopf("Letzte Tage", tief(seite_tage), "Dein Umsatz je Spieltag")}, math.max(y + .014, .70)
 end
 
+local TACHO = {{"dienst", "Wenn du für Flitz fährst"}, {"immer", "Immer im Auto"}, {"aus", "Aus"}}
+local function tacho_wort() for _, w in ipairs(TACHO) do if w[1] == K.s.tacho then return w[2] end end end
+local function seite_tacho(y)
+  y = titel("Tempoanzeige", y)
+  y = absatz("Unten rechts: Straße, Limit und dein Tempo. Rot heißt, dass es Sterne kosten kann.", RAND, y, .021, GRAU, .88) + .012
+  local k = {}
+  for i, w in ipairs(TACHO) do
+    local an = K.s.tacho == w[1]
+    k[i] = knopf(w[2], function() K.s.tacho = w[1] K.speichern() end, an and "Ausgewählt" or nil, an and GRUEN or nil)
+  end
+  k[#k + 1] = knopf("Einheit", function() K.s.mph = not K.s.mph K.speichern() end, Y.einheit())
+  return k, y
+end
 -- Die Sprache: wie das Spiel oder fest. Die Namen der Sprachen stehen immer in ihrer eigenen Sprache
 local function seite_einstellungen(y)
   y = titel("Einstellungen", y)
@@ -631,6 +645,7 @@ local function seite_einstellungen(y)
       K.speichern()
     end, an and "Ausgewählt" or w[1] == "auto" and U("Gerade %s", U.spiel == "en" and "English" or "Deutsch") or nil, an and GRUEN or nil)
   end
+  k[#k + 1] = knopf("Tempoanzeige", tief(seite_tacho), tacho_wort())
   return k, y
 end
 local function seite_profil(y)
@@ -839,6 +854,7 @@ end
 
 function H.bild()
   local auf = vh.phone.is_open()
+  H.handy_auf = auf
   local unsere = auf and vh.phone.selected_app() == H.APP
   if not auf then H.per_karte = false end
   if not unsere then H.gewaehlt = false end

@@ -1,10 +1,16 @@
-# Flitz 0.6.1 (beta)
+# Flitz 0.7.0 (beta)
 
 by nukkye
 
 ![App pages, rendered preview](bilder/1-titel.png)
 
 Flitz turns you into a ride-hailing driver. Everything runs through its own app on the in-game phone. The app, all messages and everything passengers say come in English and German. Flitz follows the game's language. You can also pick one yourself in the app: Profile > Settings.
+
+## What's new in 0.7.0
+- A small display at the bottom right with the road, the speed limit and your speed. Yellow: over the limit but tolerated. Red: it can cost you stars
+- Profile > Settings > Speed display: on duty, always in the car or off, km/h or mph
+
+![Speed display, rendered preview](bilder/5-tempo.png)
 
 ## What's new in 0.6.1
 Thanks to PNSPlayz for the feedback on gta6-mods.fr!

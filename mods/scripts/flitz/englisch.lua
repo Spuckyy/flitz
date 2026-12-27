@@ -280,8 +280,10 @@ return {
 ["Schüsse"] = "Shots fired", ["Schießerei"] = "shooting", ["Sie haben geschossen! Ich will hier raus!"] = "You fired a gun! Let me out!", ["Oh Gott, eine Waffe! Lassen Sie mich gehen!"] = "Oh my god, a gun! Let me go!",
 ["Ist das hier normal?! Ich steige aus!"] = "Is this normal here?! I'm getting out!", ["Okay ... das hab ich nicht gesehen."] = "Okay ... I didn't see that.", ["Ha! Endlich mal einer mit Eiern."] = "Ha! Finally someone with guts.",
 ["Hat während der Fahrt um sich geschossen!"] = "Started shooting during the ride!", ["Der Fahrer war bewaffnet. Und wie."] = "The driver was armed. Very much so.",
-["%s hat Angst und will sofort raus. Halt an."] = "%s is scared and wants out right now. Pull over.", ["Hier sind %d km/h erlaubt. Beim nächsten Mal kostet es Sterne."] = "The limit here is %d km/h. Next time it costs stars.",
+["%s hat Angst und will sofort raus. Halt an."] = "%s is scared and wants out right now. Pull over.", ["Hier sind %d %s erlaubt. Beim nächsten Mal kostet es Sterne."] = "The limit here is %d %s. Next time it costs stars.",
 ["Fahrstil: Treffer ohne Menschen, zählt nicht"] = "Driving style: hit without a person, not counted",
+["Unbekannte Straße"] = "Unknown road", ["Wenn du für Flitz fährst"] = "When you drive for Flitz", ["Immer im Auto"] = "Always in the car", ["Tempoanzeige"] = "Speed display", ["Einheit"] = "Unit",
+["Unten rechts: Straße, Limit und dein Tempo. Rot heißt, dass es Sterne kosten kann."] = "Bottom right: road, limit and your speed. Red means it can cost you stars.",
 -- Abo, gefragtes Viertel, Zielrichtung, Serie
 ["Ein Abo gibt es erst ab 3 Sternen."] = "Plans are available from 3 stars up.",
 ["%s läuft weiter."] = "%s keeps running.",

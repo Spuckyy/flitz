@@ -2,7 +2,7 @@
 math.randomseed(vh.ticks())
 local S, K, A, F = require("spiel"), require("konto"), require("karte"), require("fahrt")
 local H, V, E, C, U = require("handy"), require("flotte"), require("alltag"), require("streife"), require("sprache")
-local M, L = require("markt"), require("liefern")
+local M, L, Y = require("markt"), require("liefern"), require("tacho")
 
 U.pruefe()
 
@@ -20,6 +20,9 @@ end
 vh.every(200, function()
   if not S.ich() then return end
   S.miss("Fahrt", F.tick)
+end)
+vh.every(100, function()
+  if S.ich() then Y.tick(F.online or F.f ~= nil or L.l ~= nil) else Y.zeigt = false end
 end)
 vh.every(2000, function()
   if not S.ich() then return end
@@ -42,6 +45,7 @@ vh.on_frame(function()
   F.bild()
   H.bild()
   A.bild(H.offen ~= nil)
+  Y.bild(H.offen ~= nil or H.handy_auf)
 end)
 
 vh.on("player_died", function() F.stopp("Du warst im Krankenhaus. Geh wieder online, wenn es dir besser geht.") end)

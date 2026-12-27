@@ -2,6 +2,7 @@
 local D, W, S, K, A, P = require("daten"), require("wirtschaft"), require("spiel"), require("konto"), require("karte"), require("polizei")
 local B, O, G, T, X, L = require("fahrstil"), require("plaetze"), require("gaeste"), require("ziele"), require("faelle"), require("liefern")
 local C, E, U, N, M = require("streife"), require("alltag"), require("sprache"), require("abo"), require("markt")
+local Y = require("tacho")
 local F = {online = false, angebot = nil, f = nil, grund = nil}
 local naechstes = 0        -- wann die nächste Bestellung kommt
 local STEHT = 1.2          -- langsamer als das zählt als angehalten, m/s
@@ -526,7 +527,7 @@ local function fahrstil(f, t)
     local warnung = k == "tempo" and not f.gewarnt  -- beim ersten Mal nur ein Wort
     if warnung then
       f.gewarnt, f.stil.ruhe.tempo = true, t + 4000
-      if f.typ ~= "eilig" then hinweis(U("Hier sind %d km/h erlaubt. Beim nächsten Mal kostet es Sterne.", (f.stil.limit or 22) * 3.6 // 1)) end
+      if f.typ ~= "eilig" then hinweis(U("Hier sind %d %s erlaubt. Beim nächsten Mal kostet es Sterne.", Y.schild(f.stil.limit or 22), Y.einheit())) end
     else
       f.vergehen[k] = (f.vergehen[k] or 0) + 1
     end
