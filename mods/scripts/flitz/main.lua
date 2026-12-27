@@ -39,6 +39,7 @@ vh.after(5000, function()
 end)
 
 vh.on_frame(function()
+  F.bild()
   H.bild()
   A.bild(H.offen ~= nil)
 end)

@@ -1,10 +1,16 @@
-# Flitz 0.6.0 (beta)
+# Flitz 0.6.1 (beta)
 
 by nukkye
 
 ![App pages, rendered preview](bilder/1-titel.png)
 
 Flitz turns you into a ride-hailing driver. Everything runs through its own app on the in-game phone. The app, all messages and everything passengers say come in English and German. Flitz follows the game's language. You can also pick one yourself in the app: Profile > Settings.
+
+## What's new in 0.6.1
+Thanks to PNSPlayz for the feedback on gta6-mods.fr!
+- Hitting someone only counts when it was a person, not animals or false alarms from the game
+- More leeway above the speed limit, and the first time is just a warning that tells you the limit
+- Passengers react to gunshots: most of them want out right away
 
 ## Rides
 - Accept or decline orders, surge prices by time, weekend and rain
@@ -13,7 +19,7 @@ Flitz turns you into a ride-hailing driver. Everything runs through its own app 
 - Food delivery as a second job
 
 ## Your driving matters
-- Passengers react to crashes, red lights, speeding, wrong-way driving, pavements, hard braking and jumps
+- Passengers react to crashes, red lights, speeding, wrong-way driving, pavements, hard braking, jumps and gunshots
 - Star ratings, five ranks, regular customers, complaints, lost property
 - Under 3 stars you only get difficult passengers, under 2 you are thrown out with that car
 
@@ -40,7 +46,7 @@ Flitz turns you into a ride-hailing driver. Everything runs through its own app 
 - Optional for the app icon: vicerpf_mods.dll from the ViceHook package
 
 ## Beta
-The basics (app, registration, a normal ride) are confirmed in the game. Everything added since 0.3, and the police, has only passed automated tests outside the game so far. Back up your saves and please report problems in the comments. The pictures show the app's pages as rendered previews, not in-game screenshots.
+The basics (app, registration, a normal ride) are confirmed in the game. Many newer features have only passed automated tests outside the game so far. Back up your saves and please report problems in the comments. The pictures show the app's pages as rendered previews, not in-game screenshots.
 
 ## Install
 Copy the content of "mods" into your mods folder with the game closed. The download has a step-by-step guide for VODKA Continued in English and German.

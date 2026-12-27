@@ -1,4 +1,4 @@
-﻿FLITZ 0.6.0 - EINBAU IN VODKA CONTINUED
+﻿FLITZ 0.6.1 - EINBAU IN VODKA CONTINUED
 Gemacht für VODKA Continued 1.1.2 und ViceHook 0.34.0.
 
 VORHER
@@ -51,7 +51,7 @@ Auswählen mit Pfeiltasten und Enter, zurück mit Rücktaste. Am Controller Steu
 
 WENN ETWAS NICHT GEHT
 Öffne mods\ViceHook.log und such nach "Flitz".
-- "Flitz 0.6.0 ist da" steht drin (bei englischem Spiel "Flitz 0.6.0 is ready"): Die Mod ist geladen. Probier Bild auf.
+- "Flitz 0.6.1 ist da" steht drin (bei englischem Spiel "Flitz 0.6.1 is ready"): Die Mod ist geladen. Probier Bild auf.
 - Keine Log-Datei: ViceHook.dll liegt im falschen Ordner oder ist im Launcher ausgeschaltet.
 - Keine Zeile mit Flitz: ViceLua.asi fehlt, oder der Ordner heißt nicht mods\scripts\flitz.
 - Es kommt kein Geld an: FlitzGeld.asi fehlt oder ist ausgeschaltet.

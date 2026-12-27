@@ -56,19 +56,20 @@ D.VERGEHEN = {
   unfall = {name = "Unfall", abzug = .8, max = 3, bussgeld = 8000, punkte = 1},
   fussgaenger = {name = "Fußgänger angefahren", abzug = 1.6, max = 4, bussgeld = 25000, punkte = 3},
   rot = {name = "Rote Ampel", abzug = .7, max = 2.5, bussgeld = 9000, punkte = 2},
-  tempo = {name = "Zu schnell", abzug = .5, max = 2, bussgeld = 6000, punkte = 1},
+  tempo = {name = "Zu schnell", abzug = .6, max = 2, bussgeld = 6000, punkte = 1},
   gegen = {name = "Gegenverkehr", abzug = .6, max = 2, bussgeld = 10000, punkte = 2},
   gehweg = {name = "Gehweg", abzug = .5, max = 1.5, bussgeld = 5000, punkte = 1},
   bremse = {name = "Vollbremsung", abzug = .25, max = 1},
   sprung = {name = "Sprung", abzug = .5, max = 1.5},
   kontrolle = {name = "Polizeikontrolle", abzug = .4, max = .8},
   tanken = {name = "Tanken mit Fahrgast", abzug = .4, max = .8},
+  schuss = {name = "Schüsse", abzug = 3, max = 3},
 }
-D.VERGEHEN_REIHE = {"fussgaenger", "unfall", "rot", "gegen", "tempo", "gehweg", "sprung", "bremse", "kontrolle", "tanken"}
+D.VERGEHEN_REIHE = {"schuss", "fussgaenger", "unfall", "rot", "gegen", "tempo", "gehweg", "sprung", "bremse", "kontrolle", "tanken"}
 -- Wie empfindlich ein Typ ist: 1 normal, 0 egal. alle gilt für alles, was nicht einzeln dasteht
 D.NERVEN = {
   normal = {alle = 1}, eilig = {alle = .8, tempo = 0, rot = .3, gegen = .5, bremse = .5, kontrolle = 2.5, tanken = 2.5}, tourist = {alle = 1.2},
-  betrunken = {alle = .6, sprung = 0, bremse = 1.5}, junkie = {alle = .5}, betrueger = {alle = .8}, aggressiv = {alle = 1.3},
+  betrunken = {alle = .6, sprung = 0, bremse = 1.5}, junkie = {alle = .5, schuss = .3}, betrueger = {alle = .8}, aggressiv = {alle = 1.3, schuss = .2},
 }
 D.LAUNE_RAUS = 1.6        -- sinkt die Laune darunter, will der Fahrgast sofort aussteigen
 
@@ -232,7 +233,7 @@ D.KOMMENTAR = {
 -- ---- Stammgäste und deine Bewertung der Fahrgäste ----
 D.GAST = {max = 12, anteil = .22, wird = .45, sperren = 20}
 D.OHNE = {unfall = "Unfall", fussgaenger = "Unfall", rot = "rote Ampel", tempo = "Rennen", gegen = "Gegenverkehr", gehweg = "Gehweg",
-  bremse = "Vollbremsung", sprung = "Sprünge", kontrolle = "Polizei", tanken = "Tankstopp"}
+  bremse = "Vollbremsung", sprung = "Sprünge", kontrolle = "Polizei", tanken = "Tankstopp", schuss = "Schießerei"}
 
 -- ---- Tagesziele: soll ist die Menge, lohn in Cent. Jeden Spieltag werden drei ausgelost ----
 D.ZIELE = {
@@ -326,6 +327,10 @@ for k, v in pairs({
   tanken = {normal = {"Müssen wir das jetzt machen?"}, eilig = {"Tanken? Jetzt?!"}},
 }) do D.SPRUCH[k] = v end
 D.KOMMENTAR.kontrolle = {"Wir wurden angehalten. Peinlich.", "Polizeikontrolle mit mir auf der Rückbank."}
+D.SPRUCH.schuss = {normal = {"Sie haben geschossen! Ich will hier raus!", "Oh Gott, eine Waffe! Lassen Sie mich gehen!"}, tourist = {"Ist das hier normal?! Ich steige aus!"},
+  junkie = {"Okay ... das hab ich nicht gesehen."}, aggressiv = {"Ha! Endlich mal einer mit Eiern."}}
+D.COOL = {junkie = true, aggressiv = true}  -- die bleiben auch nach Schüssen sitzen
+D.KOMMENTAR.schuss = {"Hat während der Fahrt um sich geschossen!", "Der Fahrer war bewaffnet. Und wie."}
 D.KOMMENTAR.tanken = {"Hat mit mir im Auto getankt."}
 D.KOMMENTAR.wunsch = {"Hat meine Bitte einfach ignoriert."}
 D.KOMMENTAR.muede = {"Hat dauernd gegähnt. Gruselig."}

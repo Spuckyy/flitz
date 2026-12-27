@@ -33,6 +33,21 @@ function S.fahndung(n) S.versuch("PLAYER::VI_RAISE_PLAYER_WANTED_LEVEL", S.ich()
 function S.angetrunken() return S.versuch("PED::_IS_PED_DRUNK", S.ich()) == true end
 function S.gesucht() return vh.native("PLAYER::GET_PLAYER_WANTED_LEVEL", S.ich()) > 0 end
 
+function S.schiesst() local ich = S.ich() return ich and S.versuch("PED::IS_PED_SHOOTING", ich) == true end
+-- Ob neben dem Auto ein Mensch zu Fuß umgefahren wurde. Das Spiel meldet auch Tiere und die eigenen Mitfahrer als Treffer
+function S.mensch_getroffen(a)
+  -- vh.nearby kennt nur Figuren, nach denen schon jemand gefragt hat. Diese Frage holt die nächste dazu
+  S.versuch("PED::GET_CLOSEST_PED", S.ort(a), 14.0, true, true, vh.buffer(16), false, true, false, false)
+  local ok, leute = pcall(vh.nearby, "ped", S.ort(a), 14)
+  if not ok or type(leute) ~= "table" then return true end  -- ohne Antwort zählt die Meldung des Spiels
+  local ich = S.ich()
+  for _, p in ipairs(leute) do
+    if p ~= ich and S.da(p) and S.versuch("PED::IS_PED_HUMAN", p) ~= false and not S.versuch("PED::IS_PED_IN_ANY_VEHICLE", p, false, false, false)
+      and (vh.native("ENTITY::IS_ENTITY_DEAD", p) or S.versuch("PED::IS_PED_RAGDOLL", p) or S.versuch("ENTITY::HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY", p, a, true, false)) then return true end
+  end
+  return false
+end
+
 -- Das Auto, das der Spieler gerade fährt, sonst nil
 function S.auto()
   local ich = S.ich()

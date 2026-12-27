@@ -523,11 +523,17 @@ end
 -- Wie du fährst: der Fahrgast sagt was, die Laune sinkt, manchmal blitzt es
 local function fahrstil(f, t)
   for _, k in ipairs(B.tick(f.stil, t)) do
-    f.vergehen[k] = (f.vergehen[k] or 0) + 1
+    local warnung = k == "tempo" and not f.gewarnt  -- beim ersten Mal nur ein Wort
+    if warnung then
+      f.gewarnt, f.stil.ruhe.tempo = true, t + 4000
+      if f.typ ~= "eilig" then hinweis(U("Hier sind %d km/h erlaubt. Beim nächsten Mal kostet es Sterne.", (f.stil.limit or 22) * 3.6 // 1)) end
+    else
+      f.vergehen[k] = (f.vergehen[k] or 0) + 1
+    end
     f.patzer = t
     if not f.will_raus and not f.storniert then sagt(f, k, 4) end
     if k == "bremse" and f.uebel then f.uebel = math.min(f.uebel, t + 4000) end  -- keine gute Idee
-    if f.mit and f.mit.drin then f.mit.vergehen[k] = (f.mit.vergehen[k] or 0) + 1 end
+    if f.mit and f.mit.drin and not warnung then f.mit.vergehen[k] = (f.mit.vergehen[k] or 0) + 1 end
     C.vergehen(k, f.auto)
   end
   f.laune = W.laune(f.vergehen, f.typ)
@@ -541,6 +547,23 @@ local function fahrstil(f, t)
     f.gelobt = true
     if f.typ == "normal" or f.typ == "tourist" then sagt(f, "brav") end
   end
+end
+
+-- Schüsse mit Fahrgast: die meisten wollen sofort weg
+local function schuesse(f)
+  if not f.geschossen or f.vergehen.schuss then return end
+  f.vergehen.schuss = 1
+  if f.mit and f.mit.drin then f.mit.vergehen.schuss = 1 end
+  sagt(f, "schuss", 6)
+  if D.COOL[f.typ] or f.storniert or f.will_raus then return end
+  f.will_raus = S.zeit()
+  S.ziel_weg()
+  hinweis(U("%s hat Angst und will sofort raus. Halt an.", f.name))
+end
+-- Jedes Bild, denn ein Schuss ist kürzer als ein Schritt
+function F.bild()
+  local f = F.f
+  if f and f.phase == "unterwegs" and not f.geschossen and S.schiesst() then f.geschossen = true end
 end
 
 -- Wohin es gerade geht
@@ -652,6 +675,7 @@ local function unterwegs(f, t)
   if weg < 120 then f.gefahren = f.gefahren + weg end  -- größere Sprünge sind Teleports
   f.zuletzt = p
   fahrstil(f, t)
+  schuesse(f)
   -- Übelkeit
   if f.uebel then
     if v < STEHT then
@@ -695,7 +719,7 @@ local function unterwegs(f, t)
   end
   if f.storniert then return end
   if f.will_raus then
-    if v < STEHT then return raus(f, function() schluss("gefluechtet") end) end
+    if v < STEHT then return raus(f, function() schluss("gefluechtet") end, f.vergehen.schuss ~= nil) end
     return
   end
   if f.halt then return halt(f, t, p, v) end

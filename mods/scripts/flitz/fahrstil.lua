@@ -74,7 +74,11 @@ function B.tick(b, t)
           b.seit[k] = b.seit[k] or t
           if t - b.seit[k] >= q.dauer and v > (q.dauer > 0 and 5 or 1.5) then
             einmal(k, U("Fahrstil: %s erkannt", k))
-            melde(k == "rempler" and "unfall" or k, q.pause)
+            if k ~= "fussgaenger" or t < (b.ruhe[k] or 0) or S.mensch_getroffen(b.auto) then
+              melde(k == "rempler" and "unfall" or k, q.pause)
+            else
+              einmal("tier", U("Fahrstil: Treffer ohne Menschen, zählt nicht"))
+            end
           end
         end
       else
@@ -85,10 +89,10 @@ function B.tick(b, t)
 
   -- Tempo
   if t >= b.limit_bis then b.limit, b.limit_bis = B.limit(S.ort(b.auto)), t + 1500 end
-  b.zu_schnell = v > b.limit * 1.25 + 2.5
+  b.zu_schnell = v > b.limit * 1.35 + 3
   if b.zu_schnell then
     b.tempo_seit = b.tempo_seit or t
-    if t - b.tempo_seit > 2500 then melde("tempo", 8000) end
+    if t - b.tempo_seit > 3000 then melde("tempo", 8000) end
   else
     b.tempo_seit = nil
   end

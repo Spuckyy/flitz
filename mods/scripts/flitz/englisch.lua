@@ -277,6 +277,11 @@ return {
 ["Dein Fahrer war unfreundlich."] = "Your driver was unfriendly.", ["Der Wagen kam, die Laune nicht."] = "The car showed up, the good mood didn't.", ["Sehr netter Fahrer aus deiner Flotte."] = "Very nice driver from your fleet.",
 ["Wir wurden angehalten. Peinlich."] = "We got pulled over. Embarrassing.", ["Polizeikontrolle mit mir auf der Rückbank."] = "Police stop with me on the back seat.", ["Hat mit mir im Auto getankt."] = "Refuelled with me in the car.", ["Hat meine Bitte einfach ignoriert."] = "Just ignored my request.",
 ["Hat dauernd gegähnt. Gruselig."] = "Kept yawning. Scary.", ["Ich habe vorbestellt und stand allein da."] = "I pre-booked and was left standing.",
+["Schüsse"] = "Shots fired", ["Schießerei"] = "shooting", ["Sie haben geschossen! Ich will hier raus!"] = "You fired a gun! Let me out!", ["Oh Gott, eine Waffe! Lassen Sie mich gehen!"] = "Oh my god, a gun! Let me go!",
+["Ist das hier normal?! Ich steige aus!"] = "Is this normal here?! I'm getting out!", ["Okay ... das hab ich nicht gesehen."] = "Okay ... I didn't see that.", ["Ha! Endlich mal einer mit Eiern."] = "Ha! Finally someone with guts.",
+["Hat während der Fahrt um sich geschossen!"] = "Started shooting during the ride!", ["Der Fahrer war bewaffnet. Und wie."] = "The driver was armed. Very much so.",
+["%s hat Angst und will sofort raus. Halt an."] = "%s is scared and wants out right now. Pull over.", ["Hier sind %d km/h erlaubt. Beim nächsten Mal kostet es Sterne."] = "The limit here is %d km/h. Next time it costs stars.",
+["Fahrstil: Treffer ohne Menschen, zählt nicht"] = "Driving style: hit without a person, not counted",
 -- Abo, gefragtes Viertel, Zielrichtung, Serie
 ["Ein Abo gibt es erst ab 3 Sternen."] = "Plans are available from 3 stars up.",
 ["%s läuft weiter."] = "%s keeps running.",
