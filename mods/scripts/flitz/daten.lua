@@ -405,7 +405,7 @@ D.GESPRAECH = {
   },
   vip = {
     {"Sie wissen, wer ich bin?", {"Ja, und es bleibt unter uns", 1}, {"Ein Fahrgast", 0}, {"Kann ich ein Foto machen?", -1}},
-    {"Wie lange fahren Sie schon für Flitz Black?", {"Lange genug für jeden Schleichweg", 1}, {"Eine Weile", 0}, {"Geht Sie nichts an", -1}},
+    {"Wie lange fahren Sie schon für Flitz Black?", {"Ich kenne jeden Schleichweg", 1}, {"Eine Weile", 0}, {"Geht Sie nichts an", -1}},
   },
   fluechtig = {{"Du stellst keine Fragen, oder?", {"Welche Fragen?", 1}, {"Ich fahre nur", 0}, {"Was hast du angestellt?", -1}}},
   kurier = {{"Willst du wissen, was da drin ist?", {"Nein, geht mich nichts an", 1}, {"Ein Geschenk?", 0}, {"Mach mal auf", -1}}},
