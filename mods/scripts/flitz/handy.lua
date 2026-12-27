@@ -869,22 +869,8 @@ end
 
 -- ---- Die Kachel auf dem Startbildschirm ----
 local gezeigt
--- Das eigene Symbol: der Lader vicerpf_mods.dll reicht dem Spiel die Bildsammlung, dann ersetzt es das graue Ersatzbild
-local function hole_symbol()
-  for _ = 1, 120 do
-    local da, warum = vh.picture_dictionary("flitz_bilder")
-    if da then
-      local ok, wieso = vh.ui_picture_swap(SYMBOL, "flitz_bilder", "flitz_symbol")
-      return vh.log(ok and U("App-Symbol ist da") or U("App-Symbol geht nicht: %s", tostring(wieso)))
-    end
-    if warum ~= "loading" then return vh.log(U("App-Symbol fehlt, die Kachel bleibt grau: %s", tostring(warum))) end
-    vh.wait(500)
-  end
-  vh.log(U("App-Symbol lädt zu lange, die Kachel bleibt grau"))
-end
 function H.start()
   H.logo = vh.texture("logo.png")
-  vh.after(0, hole_symbol)
   H.kachel = vh.phone_app_add(H.APP, SYMBOL)
   if not H.kachel then vh.log(U("keine Kachel auf dem Handy, die App geht mit Bild auf")) end
   vh.phone.is_open()

@@ -378,8 +378,8 @@ return {
 ["Tempolimit kommt vom Spiel: %.0f km/h"] = "Speed limit comes from the game: %.0f km/h", ["Fahrstil: das Spiel sagt nichts zu %s"] = "Driving style: the game reports nothing for %s",
 ["Fahrstil: %s meldet im Stand, wird nicht mehr gewertet"] = "Driving style: %s reports while parked, ignored from now on", ["Fahrstil: %s erkannt"] = "Driving style: %s detected",
 ["Abfahrt: %s"] = "Departure: %s", ["Kontrolle: %s"] = "Police stop: %s", ["Bestellung: %s"] = "Order: %s", ["keine Ebene: %s"] = "no layer: %s",
-["App-Symbol ist da"] = "App icon is ready", ["App-Symbol geht nicht: %s"] = "App icon failed: %s", ["App-Symbol fehlt, die Kachel bleibt grau: %s"] = "App icon missing, the tile stays grey: %s",
-["App-Symbol lädt zu lange, die Kachel bleibt grau"] = "App icon takes too long to load, the tile stays grey", ["keine Kachel auf dem Handy, die App geht mit Bild auf"] = "no tile on the phone, open the app with Page Up",
+
+["keine Kachel auf dem Handy, die App geht mit Bild auf"] = "no tile on the phone, open the app with Page Up",
 -- Version 0.9: Mietwagen, Flitz Black, heikle Fahrten, Gespräche
 ["Kleiner Preis"] = "Budget",
 ["Eine normale Limousine."] = "A normal sedan.",

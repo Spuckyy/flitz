@@ -1,4 +1,4 @@
-﻿FLITZ 0.9.0 - EINBAU IN VODKA CONTINUED
+﻿FLITZ 0.9.1 - EINBAU IN VODKA CONTINUED
 Gemacht für VODKA Continued 1.1.2 und ViceHook 0.34.0.
 
 VORHER
@@ -18,8 +18,6 @@ SCHRITT 2: VICEHOOK EINBAUEN (nicht nötig, wenn du 0.34.0 oder neuer mit ViceLu
       ViceLua.asi
    Bitte von Hand: Das Installationsprogramm von 0.34.0 sucht vodka.exe, bei VODKA Continued heißt die Datei anders.
    Liegt schon ViceMenu.asi im Mods-Ordner, führt es Lua-Mods ebenfalls aus. Dann brauchst du ViceLua.asi nicht.
-4. Freiwillig, für das App-Symbol: vicerpf_mods.dll aus dem Ordner "vicerpf" nach mods kopieren.
-   Ohne die Datei läuft Flitz auch, die Kachel am Handy bleibt aber grau.
 
 SCHRITT 3: FLITZ EINBAUEN
 Entpacke Flitz und kopiere den Ordner "mods" in deinen VODKA-Ordner. Windows führt die Ordner zusammen.
@@ -31,8 +29,6 @@ So soll es aussehen:
        ViceHook.dll
        ViceLua.asi
        FlitzGeld.asi
-       vicerpf_mods.dll               (freiwillig)
-       loose\flitz\stream\flitz_bilder.ztd
        scripts\flitz\main.lua         (und die anderen Flitz-Dateien)
 
 Falsch: mods\mods\... oder scripts\flitz\flitz\...
@@ -51,15 +47,17 @@ Auswählen mit Pfeiltasten und Enter, zurück mit Rücktaste. Am Controller Steu
 
 WENN ETWAS NICHT GEHT
 Öffne mods\ViceHook.log und such nach "Flitz".
-- "Flitz 0.9.0 ist da" steht drin (bei englischem Spiel "Flitz 0.9.0 is ready"): Die Mod ist geladen. Probier Bild auf.
+- "Flitz 0.9.1 ist da" steht drin (bei englischem Spiel "Flitz 0.9.1 is ready"): Die Mod ist geladen. Probier Bild auf.
 - Keine Log-Datei: ViceHook.dll liegt im falschen Ordner oder ist im Launcher ausgeschaltet.
 - Keine Zeile mit Flitz: ViceLua.asi fehlt, oder der Ordner heißt nicht mods\scripts\flitz.
 - Es kommt kein Geld an: FlitzGeld.asi fehlt oder ist ausgeschaltet.
-- Graue Kachel: vicerpf_mods.dll oder loose\flitz fehlt.
+- Graue Kachel am Handy: ist zurzeit normal.
+- Absturz beim Laden des Spielstands: Du hast noch Flitz 0.9.0 oder älter. Aktualisiere und lösch den Ordner loose\flitz.
 - Das Spiel stürzt ab: im Launcher alle Mods ausschalten und einzeln wieder einschalten.
 
 AKTUALISIEREN
 Spiel schließen und die neuen Dateien über die alten kopieren. scripts\flitz\store.json behalten, darin steht dein Flitz-Konto.
+Von 0.9.0 oder älter: Lösch den Ordner loose\flitz. Das App-Symbol darin ließ das Spiel abstürzen.
 
 ENTFERNEN
-Spiel schließen, dann scripts\flitz, loose\flitz und FlitzGeld.asi löschen.
+Spiel schließen, dann scripts\flitz und FlitzGeld.asi löschen.

@@ -26,14 +26,16 @@ function U.setze(wahl)
   U.en = (U.wahl == "auto" and U.spiel or U.wahl) == "en"
 end
 
--- Fragt das Spiel nach seiner Sprache. Deutsch ist dort die 2, alles andere bekommt Englisch
+-- Fragt das Spiel nach seiner Sprache. Das Spiel meldet den Hash des Kürzels, Deutsch ist joaat("de"). Die 2 gilt für
+-- Builds, die wie früher durchzählen. Alles andere bekommt Englisch
+local DEUTSCH = {[2] = true, [vh.joaat("de") & 0xFFFFFFFF] = true}
 local nummer
 function U.pruefe()
   local ok, n = pcall(vh.native, "LOCALIZATION::GET_CURRENT_LANGUAGE")
-  n = ok and type(n) == "number" and n or -1
+  n = ok and type(n) == "number" and n // 1 | 0 or -1
   if n == nummer then return end
   nummer = n
-  U.spiel = n == 2 and "de" or "en"
+  U.spiel = DEUTSCH[n & 0xFFFFFFFF] and "de" or "en"
   U.setze(U.wahl)
   vh.log(("Language: game %d, app %s"):format(n, U.en and "English" or "Deutsch"))
 end

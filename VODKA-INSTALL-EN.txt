@@ -1,4 +1,4 @@
-﻿FLITZ 0.9.0 - INSTALL GUIDE FOR VODKA CONTINUED
+﻿FLITZ 0.9.1 - INSTALL GUIDE FOR VODKA CONTINUED
 Made for VODKA Continued 1.1.2 and ViceHook 0.34.0.
 
 BEFORE YOU START
@@ -18,8 +18,6 @@ STEP 2: INSTALL VICEHOOK (skip this if you have 0.34.0 or newer with ViceLua.asi
       ViceLua.asi
    Copy them by hand: the 0.34.0 installer looks for vodka.exe, and VODKA Continued uses another name.
    If ViceMenu.asi is already in your mods folder, it runs Lua mods too and you don't need ViceLua.asi.
-4. Optional, for the app icon: copy vicerpf_mods.dll from its "vicerpf" folder into mods.
-   Without it Flitz works, but its tile on the phone stays grey.
 
 STEP 3: INSTALL FLITZ
 Unzip the Flitz download and copy its "mods" folder into your VODKA folder. Let Windows merge the folders.
@@ -31,8 +29,6 @@ It should look like this:
        ViceHook.dll
        ViceLua.asi
        FlitzGeld.asi
-       vicerpf_mods.dll               (optional)
-       loose\flitz\stream\flitz_bilder.ztd
        scripts\flitz\main.lua         (and the other Flitz files)
 
 Wrong: mods\mods\... or scripts\flitz\flitz\...
@@ -51,15 +47,17 @@ Arrow keys and Enter to choose, Backspace to go back. On a controller: D-pad, A/
 
 IF SOMETHING DOES NOT WORK
 Open mods\ViceHook.log and search for "Flitz".
-- "Flitz 0.9.0 is ready" is there ("Flitz 0.9.0 ist da" in a German game): the mod is loaded. Try Page Up.
+- "Flitz 0.9.1 is ready" is there ("Flitz 0.9.1 ist da" in a German game): the mod is loaded. Try Page Up.
 - No log file: ViceHook.dll is not in the right folder, or it is switched off in the launcher.
 - No line with Flitz: ViceLua.asi is missing, or the folder is not mods\scripts\flitz.
 - No money is paid out: FlitzGeld.asi is missing or switched off.
-- Grey tile: vicerpf_mods.dll or loose\flitz is missing.
+- Grey tile on the phone: normal for now.
+- Crash when a save loads: you still have Flitz 0.9.0 or older. Update and delete the folder loose\flitz.
 - The game crashes: switch off all mods in the launcher, then turn them on again one by one.
 
 UPDATE
 Close the game and copy the new files over the old ones. Keep scripts\flitz\store.json, it holds your Flitz account.
+From 0.9.0 or older: delete the folder loose\flitz. The app icon in it crashed the game.
 
 REMOVE
-Close the game and delete scripts\flitz, loose\flitz and FlitzGeld.asi.
+Close the game and delete scripts\flitz and FlitzGeld.asi.

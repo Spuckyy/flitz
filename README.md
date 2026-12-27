@@ -1,10 +1,14 @@
-# Flitz 0.9.0 (beta)
+# Flitz 0.9.1 (beta)
 
 by nukkye
 
 ![App pages, rendered preview](bilder/1-titel.png)
 
 Flitz turns you into a ride-hailing driver. Everything runs through its own app on the in-game phone. The app, all messages and everything passengers say come in English and German. Flitz follows the game's language. You can also pick one yourself in the app: Profile > Settings.
+
+## Fixed in 0.9.1
+- **Crash about 30 seconds after the start** when vicerpf_mods.dll was installed: the game stopped while loading Flitz's app icon. The icon is gone, so the tile on the phone is grey for now. **If you used an older version, delete the folder `loose\flitz` in your mods folder.**
+- Flitz now recognises a German game and speaks German there.
 
 ## What's new in 0.9.0
 - **Rental cars** from $40 per in-game day you drive: small, XL or luxury. No registration needed, damage is paid on return.
@@ -65,7 +69,6 @@ Thanks to PNSPlayz for the feedback on gta6-mods.fr!
 ## Requirements
 - ViceHook 0.34.0 or newer with ViceLua.asi (not included)
 - Made for VODKA Continued 1.1.2
-- Optional for the app icon: vicerpf_mods.dll from the ViceHook package
 
 ## Beta
 The basics (app, registration, a normal ride) are confirmed in the game. Many newer features have only passed automated tests outside the game so far. Back up your saves and please report problems in the comments. The pictures show the app's pages as rendered previews, not in-game screenshots.
@@ -80,6 +83,6 @@ Landmark data: gtadb.org and contributors (CC BY 4.0), shortened. Gas station po
 
 - `mods/`: ready to copy into the game's mods folder
 - `geldmodul/`: source of FlitzGeld.asi (needs the ViceHook SDK)
-- `symbol/`: app icon and its build script
+- `symbol/`: app icon and its build script (not used in the game at the moment)
 - Install guides: `VODKA-INSTALL-EN.txt`, `VODKA-ANLEITUNG-DE.txt`
 - Third-party data and licences: `THIRD-PARTY.txt`
