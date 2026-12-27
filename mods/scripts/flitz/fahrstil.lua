@@ -1,0 +1,110 @@
+-- Schaut dem Fahrer auf die Finger: Tempo, rote Ampeln, Gegenverkehr, Gehweg, Fußgänger, Unfälle, Vollbremsungen, Sprünge.
+-- F.tick ruft B.tick alle 200 ms auf und bekommt zurück, was gerade passiert ist.
+local S = require("spiel")
+local B = {}
+
+-- "Wie lange ist es her"-Fragen an das Spiel, in ms. dauer: so lange muss es anhalten. pause: so lange zählt es danach nicht neu
+local FRAGEN = {
+  rot = {fn = "PLAYER::_0x1AD78A0216DC5A93", dauer = 0, pause = 5000},  -- _GET_TIME_SINCE_PLAYER_RAN_RED_LIGHT
+  fussgaenger = {fn = "PLAYER::GET_TIME_SINCE_PLAYER_HIT_PED", dauer = 0, pause = 4000},
+  rempler = {fn = "PLAYER::GET_TIME_SINCE_PLAYER_HIT_VEHICLE", dauer = 0, pause = 2500},
+  gegen = {fn = "PLAYER::GET_TIME_SINCE_PLAYER_DROVE_AGAINST_TRAFFIC", dauer = 1600, pause = 8000},
+  gehweg = {fn = "PLAYER::GET_TIME_SINCE_PLAYER_DROVE_ON_PAVEMENT", dauer = 1000, pause = 7000},
+}
+local REIHE = {"fussgaenger", "rempler", "rot", "gegen", "gehweg"}
+local kaputt = {}   -- Fragen, auf die das Spiel Unsinn antwortet
+local GELOGGT = {}
+local function einmal(was, text)
+  if GELOGGT[was] then return end
+  GELOGGT[was] = true
+  vh.log(text)
+end
+
+function B.neu(auto, t)
+  local b = {auto = auto, t = t, v = S.tempo(auto), blech = S.karosserie(auto), ruhe = {}, seit = {}, steht = nil, tempo_seit = nil, luft = nil, limit = nil, limit_bis = 0}
+  -- Was vor der Fahrt war, zählt nicht
+  for _, k in ipairs(REIHE) do b.ruhe[k] = t + 1500 end
+  return b
+end
+
+-- Das Tempolimit der Straße in m/s. Ohne Antwort gilt Stadttempo
+function B.limit(p)
+  local h, spuren = vh.buffer(16), vh.buffer(16)
+  local ok, knoten = pcall(vh.native, "PATHFIND::GET_NTH_CLOSEST_VEHICLE_NODE_ID_WITH_HEADING", p, 1, h, spuren, 1, 3.0, false)
+  if ok and knoten and knoten ~= 0 and knoten ~= -1 then
+    local gut, v = pcall(vh.native, "_UNNAMED::_0x59394921903842F9", knoten, false)  -- _GET_ROAD_NODE_SPEED_LIMIT
+    if gut and type(v) == "number" and v > 3 and v < 60 then
+      einmal("limit", ("Tempolimit kommt vom Spiel: %.0f km/h"):format(v * 3.6))
+      return v
+    end
+  end
+  return 22.0
+end
+
+-- -> Liste der Vergehen aus diesem Schritt
+function B.tick(b, t)
+  local neu = {}
+  local dt = math.max(1, t - b.t)
+  local v, blech = S.tempo(b.auto), S.karosserie(b.auto)
+  local function melde(was, pause)
+    if t < (b.ruhe[was] or 0) then return end
+    b.ruhe[was] = t + pause
+    neu[#neu + 1] = was
+  end
+  if v < .3 then b.steht = b.steht or t else b.steht = nil end
+
+  if b.blech - blech > 6 then melde("unfall", 2500) end
+  b.blech = blech
+
+  local ich = vh.native("PLAYER::GET_PLAYER_INDEX")
+  for _, k in ipairs(REIHE) do
+    local q = FRAGEN[k]
+    if not kaputt[k] then
+      local gut, her = pcall(vh.native, q.fn, ich)
+      if not gut or type(her) ~= "number" then
+        kaputt[k] = true
+        einmal(k, "Fahrstil: das Spiel sagt nichts zu " .. k)
+      elseif her >= 0 and her <= dt + 60 then
+        -- Wer seit Sekunden steht, kann nichts verbrechen: dann stimmt die Antwort nicht
+        if b.steht and t - b.steht > 4000 then
+          kaputt[k] = true
+          einmal(k, "Fahrstil: " .. k .. " meldet im Stand, wird nicht mehr gewertet")
+        else
+          b.seit[k] = b.seit[k] or t
+          if t - b.seit[k] >= q.dauer and v > (q.dauer > 0 and 5 or 1.5) then
+            einmal(k, "Fahrstil: " .. k .. " erkannt")
+            melde(k == "rempler" and "unfall" or k, q.pause)
+          end
+        end
+      else
+        b.seit[k] = nil
+      end
+    end
+  end
+
+  -- Tempo
+  if t >= b.limit_bis then b.limit, b.limit_bis = B.limit(S.ort(b.auto)), t + 1500 end
+  b.zu_schnell = v > b.limit * 1.25 + 2.5
+  if b.zu_schnell then
+    b.tempo_seit = b.tempo_seit or t
+    if t - b.tempo_seit > 2500 then melde("tempo", 8000) end
+  else
+    b.tempo_seit = nil
+  end
+
+  -- Vollbremsung: über zwei Schritte gemessen, und nur wenn es kein Unfall war
+  local vor2 = b.v2 or b.v
+  if vor2 - v > 14 * (2 * dt / 1000) and v > .5 and t > (b.ruhe.unfall or 0) then melde("bremse", 6000) end
+  b.v2, b.v = b.v, v
+
+  -- Sprung
+  if S.in_luft(b.auto) then
+    b.luft = b.luft or t
+  else
+    if b.luft and t - b.luft > 700 then melde("sprung", 4000) end
+    b.luft = nil
+  end
+  b.t = t
+  return neu
+end
+return B

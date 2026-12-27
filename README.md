@@ -1,0 +1,50 @@
+# Flitz 0.4.0 (beta)
+
+by nukkye
+
+![App pages, rendered preview](bilder/1-titel.png)
+
+Flitz turns you into a ride-hailing driver. Everything runs through its own app on the in-game phone. The mod's text (app, messages, passengers) is in German only for now.
+
+## Rides
+- Accept or decline orders, surge prices by time, weekend and rain
+- Seven kinds of passengers: normal, in a hurry, tourist, drunk, junkie, scammer, aggressive
+- Stops on the way, shared rides, pre-booked rides, an airport queue
+- Food delivery as a second job
+
+## Your driving matters
+- Passengers react to crashes, red lights, speeding, wrong-way driving, pavements, hard braking and jumps
+- Star ratings, five ranks, regular customers, complaints, lost property
+- Under 3 stars you only get difficult passengers, under 2 you are thrown out with that car
+
+## Police
+- A patrol that has to see you to pull you over: admit it, make an excuse or show your dashcam
+- Licence points, suspended licence, retraining, fixed speed cameras
+- Call the police on passengers who refuse to leave
+
+## Car and money
+- Licence, registration, inspection, fuel or battery, tyres, brakes, cleaning
+- Hire drivers for your other cars, daily goals, taxes, fatigue
+- Earnings are paid into your in-game wallet
+
+## Requirements
+- ViceHook 0.34.0 or newer with ViceLua.asi (not included)
+- Made for VODKA Continued 1.1.2
+- Optional for the app icon: vicerpf_mods.dll from the ViceHook package
+
+## Beta
+The basics (app, registration, a normal ride) are confirmed in the game. Everything added since 0.3, and the police, has only passed automated tests outside the game so far. Back up your saves and please report problems in the comments. The pictures show the app's pages as rendered previews, not in-game screenshots.
+
+## Install
+Copy the content of "mods" into your mods folder with the game closed. The download has a step-by-step guide for VODKA Continued in English and German.
+
+## Credits
+Landmark data: gtadb.org and contributors (CC BY 4.0), shortened. Gas station positions and SDK: ViceHook by Ethan Aldrich (MIT).
+
+## Files
+
+- `mods/`: ready to copy into the game's mods folder
+- `geldmodul/`: source of FlitzGeld.asi (needs the ViceHook SDK)
+- `symbol/`: app icon and its build script
+- Install guides: `VODKA-INSTALL-EN.txt`, `VODKA-ANLEITUNG-DE.txt`
+- Third-party data and licences: `THIRD-PARTY.txt`

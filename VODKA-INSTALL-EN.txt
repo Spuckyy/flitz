@@ -1,0 +1,64 @@
+﻿FLITZ 0.4.0 - INSTALL GUIDE FOR VODKA CONTINUED
+Made for VODKA Continued 1.1.2 and ViceHook 0.34.0.
+
+BEFORE YOU START
+- Start the story once without mods, so you know the game runs. Then close the game and the launcher.
+- Copy your saves to a safe place. Settings > Launcher > Folders shows where they are.
+  ViceHook 0.34.0 makes no save backup of its own under VODKA Continued.
+
+STEP 1: OPEN THE MODS FOLDER
+In the VODKA launcher: Mods > Folders > Open folder.
+It is the folder "mods" beside vodka-continued.exe. Create it if it is missing.
+
+STEP 2: INSTALL VICEHOOK (skip this if you have 0.34.0 or newer with ViceLua.asi)
+1. Download ViceHook-<version>-windows-x64.zip from https://github.com/0x000NULL/vicehook/releases
+2. Unzip it to a folder of its own, not into mods.
+3. Copy these two files from its "bin" folder into mods:
+      ViceHook.dll
+      ViceLua.asi
+   Copy them by hand: the 0.34.0 installer looks for vodka.exe, and VODKA Continued uses another name.
+   If ViceMenu.asi is already in your mods folder, it runs Lua mods too and you don't need ViceLua.asi.
+4. Optional, for the app icon: copy vicerpf_mods.dll from its "vicerpf" folder into mods.
+   Without it Flitz works, but its tile on the phone stays grey.
+
+STEP 3: INSTALL FLITZ
+Unzip the Flitz download and copy its "mods" folder into your VODKA folder. Let Windows merge the folders.
+It should look like this:
+
+   VODKA folder
+     vodka-continued.exe
+     mods
+       ViceHook.dll
+       ViceLua.asi
+       FlitzGeld.asi
+       vicerpf_mods.dll               (optional)
+       loose\flitz\stream\flitz_bilder.ztd
+       scripts\flitz\main.lua         (and the other Flitz files)
+
+Wrong: mods\mods\... or scripts\flitz\flitz\...
+
+STEP 4: CHECK THE LAUNCHER
+Open the launcher, go to Mods and make sure the files above are switched on.
+If you use mod profiles, enable them in the profile you play with.
+
+STEP 5: PLAY
+1. Load your save and get into your own car.
+2. Take out the phone and open "Flitz". Page Up opens it without the phone.
+3. Page "Auto": buy the licence ("Schein", $150) and register the car ($250). It must be at least 75 % intact.
+4. Page "Fahrten": "Online gehen". The daily insurance costs $25. Orders arrive as messages.
+Arrow keys and Enter to choose, Backspace to go back. On a controller: D-pad, A/Cross and B/Circle.
+
+IF SOMETHING DOES NOT WORK
+Open mods\ViceHook.log and search for "Flitz".
+- "Flitz 0.4.0 ist da" is there: the mod is loaded. Try Page Up.
+- No log file: ViceHook.dll is not in the right folder, or it is switched off in the launcher.
+- No line with Flitz: ViceLua.asi is missing, or the folder is not mods\scripts\flitz.
+- No money is paid out: FlitzGeld.asi is missing or switched off.
+- Grey tile: vicerpf_mods.dll or loose\flitz is missing.
+- The game crashes: switch off all mods in the launcher, then turn them on again one by one.
+
+UPDATE
+Close the game and copy the new files over the old ones. Keep scripts\flitz\store.json, it holds your Flitz account.
+
+REMOVE
+Close the game and delete scripts\flitz, loose\flitz and FlitzGeld.asi.
