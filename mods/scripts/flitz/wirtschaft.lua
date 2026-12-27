@@ -1,5 +1,5 @@
 -- Preise, Nachfrage, Bewertungen. Reine Rechnung ohne Spiel, damit sie sich testen lässt. Geld in Cent.
-local D = require("daten")
+local D, U = require("daten"), require("sprache")
 local W = {}
 
 local STUNDE = {[0] = .75, .8, .75, .6, .4, .3, .4, .65, .8, .7, .5, .45, .5, .5, .45, .5, .6, .75, .85, .8, .7, .7, .75, .8}
@@ -68,7 +68,7 @@ function W.liste(vergehen)
   local t = {}
   for _, k in ipairs(D.VERGEHEN_REIHE) do
     local n = vergehen[k] or 0
-    if n > 0 then t[#t + 1] = (n > 1 and n .. "x " or "") .. D.VERGEHEN[k].name end
+    if n > 0 then t[#t + 1] = (n > 1 and n .. "x " or "") .. U(D.VERGEHEN[k].name) end
   end
   return table.concat(t, ", ")
 end
@@ -115,11 +115,16 @@ function W.geld(cent)
   local minus = cent < 0 and "-" or ""
   cent = math.abs(rund(cent))
   local g = tostring(cent // 100):reverse():gsub("(%d%d%d)", "%1."):reverse():gsub("^%.", "")
+  if U.en then return ("%s$%s.%02d"):format(minus, (g:gsub("%.", ",")), cent % 100) end
   return ("%s%s,%02d $"):format(minus, g, cent % 100)
 end
-function W.sterne(s) return (("%.1f"):format(s):gsub("%.", ",")) end
+local function komma(t) return U.en and t or (t:gsub("%.", ",")) end
+function W.sterne(s) return komma(("%.1f"):format(s)) end
+function W.zahl_sterne(n) return U(n == 1 and "%d Stern" or "%d Sterne", n) end
+function W.zahl_fahrten(n) return U(n == 1 and "%d Fahrt" or "%d Fahrten", n) end
+function W.zahl_punkte(n) return U(n == 1 and "%d Punkt" or "%d Punkte", n) end
 function W.strecke(m)
   if m < 1000 then return ("%d m"):format(m // 10 * 10) end
-  return (("%.1f km"):format(m / 1000):gsub("%.", ","))
+  return komma(("%.1f km"):format(m / 1000))
 end
 return W

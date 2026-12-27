@@ -1,5 +1,5 @@
 -- Angestellte Fahrer. Jeder braucht ein eigenes angemeldetes Auto und fährt Schichten, solange du spielst.
-local D, W, S, K, A = require("daten"), require("wirtschaft"), require("spiel"), require("konto"), require("karte")
+local D, W, S, K, A, U = require("daten"), require("wirtschaft"), require("spiel"), require("konto"), require("karte"), require("sprache")
 local V = {nach = nil}  -- nach(eintrag, rang): Folgen einer Bewertung, setzt fahrt.lua
 
 -- Drei Bewerber je Spieltag. k: Können 2 bis 5
@@ -29,12 +29,12 @@ end
 function V.einstellen(b, fn)
   local a = V.freies_auto()
   if not a then return fn(false, "Dafür brauchst du ein zweites angemeldetes Auto, in dem du nicht selbst sitzt.") end
-  K.zahle(b.handgeld, "Handgeld " .. b.n, function(ok, warum)
+  K.zahle(b.handgeld, {"Handgeld %s", b.n}, function(ok, warum)
     if not ok then return fn(false, warum) end
     for i, x in ipairs(K.s.bewerber.l or {}) do if x == b then table.remove(K.s.bewerber.l, i) break end end
     a.fahrer = {n = b.n, k = b.k, anteil = b.anteil, brachte = 0, fahrten = 0}
     K.speichern()
-    fn(true, b.n .. " fährt jetzt für dich mit " .. a.name .. ".")
+    fn(true, U("%s fährt jetzt für dich mit %s.", b.n, a.name))
   end)
 end
 function V.kuendigen(a) a.fahrer = nil K.speichern() end
@@ -60,25 +60,25 @@ local function schicht(a)
   local gewinn = math.floor(roh * (1 - rang.provision) * (1 - f.anteil / 100) + .5)
   local z = math.random()
   if f.k <= 3 and z < .04 then  -- in die eigene Tasche
-    A.melde(f.n .. " hat angeblich nichts verdient. Der Tank ist trotzdem leer.")
+    A.melde(U("%s hat angeblich nichts verdient. Der Tank ist trotzdem leer.", f.n))
     gewinn = 0
   end
   if gewinn > 0 then
     f.brachte = f.brachte + gewinn
-    K.gutschrift("Flotte: " .. f.n, gewinn)
+    K.gutschrift({"Flotte: %s", f.n}, gewinn)
   end
   local folge
   if math.random() < .015 + (5 - f.k) * .025 then
     f.kosten = math.random(8, 25) * 1000
-    A.melde(f.n .. " hatte einen Unfall mit " .. a.name .. ". Die Reparatur kostet " .. W.geld(f.kosten) .. ". Du zahlst in der App unter Auto, Flotte.")
+    A.melde(U("%s hatte einen Unfall mit %s. Die Reparatur kostet %s. Du zahlst in der App unter Auto, Flotte.", f.n, a.name, W.geld(f.kosten)))
   elseif math.random() < (5 - f.k) * .02 then
-    K.bewertet(2, "Über " .. f.n, "fahrer")
+    K.bewertet(2, {"Über %s", f.n}, "fahrer")
     folge = true
   elseif math.random() < f.k * .015 then
-    K.bewertet(5, "Über " .. f.n, "fahrer_top")
+    K.bewertet(5, {"Über %s", f.n}, "fahrer_top")
     folge = true
   end
-  if a.hu <= 0 and not f.kosten then A.melde(a.name .. " braucht eine Untersuchung. Bis dahin steht " .. f.n .. ".") end
+  if a.hu <= 0 and not f.kosten then A.melde(U("%s braucht eine Untersuchung. Bis dahin steht %s.", a.name, f.n)) end
   if folge then V.nach(a, nr) end
 end
 V.schicht = schicht

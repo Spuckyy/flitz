@@ -1,7 +1,7 @@
 -- Eine Fahrt von der Bestellung bis zur Bewertung.
 local D, W, S, K, A, P = require("daten"), require("wirtschaft"), require("spiel"), require("konto"), require("karte"), require("polizei")
 local B, O, G, T, X, L = require("fahrstil"), require("plaetze"), require("gaeste"), require("ziele"), require("faelle"), require("liefern")
-local C, E = require("streife"), require("alltag")
+local C, E, U = require("streife"), require("alltag"), require("sprache")
 local F = {online = false, angebot = nil, f = nil, grund = nil}
 local naechstes = 0        -- wann die nächste Bestellung kommt
 local STEHT = 1.2          -- langsamer als das zählt als angehalten, m/s
@@ -10,7 +10,7 @@ local function sagt(f, art, s)
   local l = D.SPRUCH[art]
   if l and not l[1] then l = l[f.typ] or l.normal end
   if not l then return end
-  local t = S.wahl(l)
+  local t = U(S.wahl(l))
   if t:find("%s", 1, true) then t = t:format(f.name) end
   S.sag(f.name, t, s)
 end
@@ -57,8 +57,8 @@ end
 local function biete(a, titel)
   a.bis = S.zeit() + D.ANGEBOT_S * 1000
   F.angebot = a
-  a.karte = {titel = titel .. ": " .. W.geld(a.summe or a.preis) .. (a.aufschlag > 1 and ("  (%s-fach)"):format(W.sterne(a.aufschlag)) or ""),
-    text = ("%s, %s Sterne, nach %s, %s"):format(a.name, W.sterne(a.sterne), a.zielname, W.strecke(a.meter)),
+  a.karte = {titel = U("%s: %s", titel, W.geld(a.summe or a.preis)) .. (a.aufschlag > 1 and "  " .. U("(%s-fach)", W.sterne(a.aufschlag)) or ""),
+    text = U("%s, %s Sterne, nach %s, %s", a.name, W.sterne(a.sterne), a.zielname, W.strecke(a.meter)),
     optionen = {"Annehmen", "Ablehnen"}, dauer = D.ANGEBOT_S,
     fn = function(i) if F.angebot == a then if i == 1 then F.annehmen() else F.ablehnen() end end end}
   A.zeige(a.karte)
@@ -102,14 +102,14 @@ function F.neues_angebot(typ, extra)
   local stamm = extra == "stamm" and K.s.gaeste[1] or not typ and not schlecht and G.waehle() or nil
   local a
   if stamm then
-    a = {typ = stamm.typ, name = stamm.n, modell = stamm.m, sterne = 4.9, stamm = stamm, zusatz = "Stammgast, " .. stamm.fahrten + 1 .. ". Fahrt mit dir"}
+    a = {typ = stamm.typ, name = stamm.n, modell = stamm.m, sterne = 4.9, stamm = stamm, zusatz = U("Stammgast, Fahrt Nr. %d mit dir", stamm.fahrten + 1)}
   else
     a = jemand(typ or W.typ(S.stunde(), math.random(), schlecht, K.s.filter))
   end
   local _, auf = F.lage()
   local ende = {x = ziel[3], y = ziel[4]}
   local strecke, titel = S.abstand(ende, r.pos), stamm and "Stammgast" or flug and "Flughafenfahrt" or "Neue Fahrt"
-  if flug then a.zusatz = "Vom Flughafen, " .. W.geld(D.FLUGHAFEN.zuschlag) .. " Zuschlag" end
+  if flug then a.zusatz = U("Vom Flughafen, %s Zuschlag", W.geld(D.FLUGHAFEN.zuschlag)) end
   S.luft_holen()
   -- Zwischenstopp oder zweiter Fahrgast, nur mit umgänglichen Leuten
   local nett = a.typ == "normal" or a.typ == "tourist" or a.typ == "eilig"
@@ -118,7 +118,7 @@ function F.neues_angebot(typ, extra)
     local laden, lang = O.auf_dem_weg(r.pos, ende, O.laden)
     if laden then
       a.halt = {art = "laden", x = laden[3], y = laden[4], name = laden[1]}
-      strecke, titel, a.zusatz = lang, "Fahrt mit Zwischenstopp", "Kurzer Halt: " .. laden[1]
+      strecke, titel, a.zusatz = lang, "Fahrt mit Zwischenstopp", U("Kurzer Halt: %s", laden[1])
     end
   elseif extra == "geteilt" or not extra and z > 1 - D.HALT.geteilt and z < 1 then
     local ort, lang = O.auf_dem_weg(r.pos, ende)
@@ -133,7 +133,7 @@ function F.neues_angebot(typ, extra)
       m.ziel, m.zielname, m.viertel, m.aufschlag, m.startname = dort, ziel2[1], ziel2[2], auf, ort[1]
       m.preis = math.floor(W.preis(m.meter, m.dauer, e.klasse, auf) * D.HALT.rabatt / 10) * 10
       a.mit, a.halt = m, {art = "zustieg", x = ort[3], y = ort[4], name = ort[1]}
-      strecke, titel, a.zusatz = lang, "Geteilte Fahrt", "Unterwegs steigt " .. m.name .. " zu"
+      strecke, titel, a.zusatz = lang, "Geteilte Fahrt", U("Unterwegs steigt %s zu", m.name)
     end
   end
   S.luft_holen()
@@ -228,7 +228,7 @@ local function folgen(eintrag, vorher)
   if was == "raus" then
     K.speichern()
     F.geh_offline()
-    return A.melde("Dein Schnitt ist unter 2 Sterne gefallen. Flitz wirft dich raus und sperrt dein Auto (" .. eintrag.name .. "). Du kannst nur mit einem anderen Auto neu anfangen.")
+    return A.melde(U("Dein Schnitt ist unter 2 Sterne gefallen. Flitz wirft dich raus und sperrt dein Auto (%s). Du kannst nur mit einem anderen Auto neu anfangen.", eintrag.name))
   end
   if was == "schlecht" then
     K.s.modus = "fahrt"  -- unter 3 Sternen gibt es auch keine Lieferungen
@@ -238,7 +238,7 @@ local function folgen(eintrag, vorher)
   end
   local rang, nr = K.rang()
   if was or nr == vorher then return end
-  A.melde(("%s: %s. Flitz behält jetzt %d %% von jeder Fahrt."):format(nr > vorher and "Aufgestiegen" or "Abgestiegen", rang.name, math.floor(rang.provision * 100 + .5)))
+  A.melde(U("%s: %s. Flitz behält jetzt %d %% von jeder Fahrt.", nr > vorher and "Aufgestiegen" or "Abgestiegen", rang.name, math.floor(rang.provision * 100 + .5)))
 end
 
 F.folgen = folgen
@@ -285,7 +285,7 @@ local function schluss(art)
   local eintrag = r.sterne and K.bewertet(r.sterne, f.name, r.wieso)
   K.heute()
   K.s.fahrten, K.s.tag.fahrten = K.s.fahrten + 1, K.s.tag.fahrten + 1
-  if r.summe > 0 then K.gutschrift("Fahrt mit " .. f.name, r.summe) end
+  if r.summe > 0 then K.gutschrift({"Fahrt mit %s", f.name}, r.summe) end
   if f.eintrag then
     f.eintrag.hu, f.eintrag.fahrten = f.eintrag.hu - 1, f.eintrag.fahrten + 1
   end
@@ -295,12 +295,12 @@ local function schluss(art)
   E.nach_fahrt(f, r, f.eintrag and f.eintrag.klasse or "standard")
   K.speichern()
   F.letzte = r
-  local zeilen = {W.geld(r.summe) .. (r.trinkgeld > 0 and " mit " .. W.geld(r.trinkgeld) .. " Trinkgeld" or "") ..
-    (r.sterne and (", %d %s von %s."):format(r.sterne, r.sterne == 1 and "Stern" or "Sterne", f.name) or ".")}
-  if r.maengel ~= "" then zeilen[#zeilen + 1] = "Abzug: " .. r.maengel .. "." end
-  if r.geplatzt then zeilen[#zeilen + 1] = "Die Karte von " .. f.name .. " wurde abgelehnt." end
-  if art == "storno" then zeilen[#zeilen + 1] = r.ersatz > 0 and "Dein Einspruch gegen die Stornierung war erfolgreich." or "Dein Einspruch wurde abgelehnt. Eine Dashcam hätte geholfen." end
-  if f.eintrag and f.eintrag.hu <= 0 then zeilen[#zeilen + 1] = "Die Hauptuntersuchung ist fällig." end
+  local zeilen = {r.trinkgeld > 0 and U("%s mit %s Trinkgeld", W.geld(r.summe), W.geld(r.trinkgeld)) or W.geld(r.summe)}
+  zeilen[1] = r.sterne and U("%s, %s von %s.", zeilen[1], W.zahl_sterne(r.sterne), f.name) or zeilen[1] .. "."
+  if r.maengel ~= "" then zeilen[#zeilen + 1] = U("Abzug: %s", r.maengel) .. "." end
+  if r.geplatzt then zeilen[#zeilen + 1] = U("Die Karte von %s wurde abgelehnt.", f.name) end
+  if art == "storno" then zeilen[#zeilen + 1] = U(r.ersatz > 0 and "Dein Einspruch gegen die Stornierung war erfolgreich." or "Dein Einspruch wurde abgelehnt. Eine Dashcam hätte geholfen.") end
+  if f.eintrag and f.eintrag.hu <= 0 then zeilen[#zeilen + 1] = U("Die Hauptuntersuchung ist fällig.") end
   if gast then zeilen[#zeilen + 1] = gast end
   hinweis(table.concat(zeilen, " "))
   folgen(f.eintrag, rang)
@@ -334,7 +334,7 @@ function F.polizei()
     if ergebnis == "fehlalarm" then
       K.s.guthaben, K.s.ausgaben = K.s.guthaben - D.GEBUEHR.fehlalarm, K.s.ausgaben + D.GEBUEHR.fehlalarm
       K.buche("Bußgeld Fehlalarm", -D.GEBUEHR.fehlalarm)
-      hinweis("Bußgeld für den Fehlalarm: " .. W.geld(D.GEBUEHR.fehlalarm))
+      hinweis(U("Bußgeld für den Fehlalarm: %s", W.geld(D.GEBUEHR.fehlalarm)))
       return raus(f, function() schluss("rauswurf") end)
     end
     f.phase = vorher
@@ -413,7 +413,7 @@ function F.abbrechen()
   if f.phase == "anfahrt" or f.phase == "einsteigen" then
     K.bewertet(2, f.name, "spaet")
     K.speichern()
-    hinweis("Du hast die Fahrt mit " .. f.name .. " abgesagt. Das gibt zwei Sterne.")
+    hinweis(U("Du hast die Fahrt mit %s abgesagt. Das gibt zwei Sterne.", f.name))
     if f.auto and S.sitzt(f.ped, f.auto) then S.aussteigen(f.ped) end
     schluss("vorher")
   end
@@ -460,7 +460,7 @@ local function ereignisse(f)
       if f.karte or f.will_raus then return end
       local w = S.wahl(D.WUENSCHE)
       S.sag(f.name, w[1], 6)
-      f.karte = {titel = f.name .. " hat eine Bitte", text = w[2] .. ".", optionen = {w[3], w[4]}, dauer = 20, fn = function(i)
+      f.karte = {titel = U("%s hat eine Bitte", f.name), text = U(w[2]) .. ".", optionen = {w[3], w[4]}, dauer = 20, fn = function(i)
         f.karte = nil
         f.wunsch = i == 1
         S.sag(f.name, i == 1 and S.wahl({"Danke, sehr nett!", "Super, danke dir."}) or S.wahl({"Na gut. Schade.", "Okay ..."}))
@@ -478,7 +478,7 @@ local function ereignisse(f)
   elseif f.typ == "junkie" and math.random() < .5 then
     dazu(.3 + math.random() * .3, function()
       sagt(f, "stopp", 6)
-      f.karte = {titel = f.name .. " will kurz anhalten", text = "Ein Umweg kostet Zeit, bringt aber 5 $ extra.", optionen = {"Okay, ich halte", "Nein"}, dauer = 12,
+      f.karte = {titel = U("%s will kurz anhalten", f.name), text = "Ein Umweg kostet Zeit, bringt aber 5 $ extra.", optionen = {"Okay, ich halte", "Nein"}, dauer = 12,
         fn = function(i)
           f.karte = nil
           if i == 1 then f.stopp = {bis = S.zeit() + 60000} else S.sag(f.name, "Mann, bist du geizig.") end
@@ -489,7 +489,7 @@ local function ereignisse(f)
     dazu(.4 + math.random() * .35, function()
       f.storniert, f.aerger = true, true
       sagt(f, "storno", 7)
-      hinweis(f.name .. " hat die Fahrt storniert, sitzt aber noch im Auto. Ab hier verdienst du nichts mehr.", 8)
+      hinweis(U("%s hat die Fahrt storniert, sitzt aber noch im Auto. Ab hier verdienst du nichts mehr.", f.name), 8)
       f.pause = S.zeit() + 4000
       S.ziel_weg()
     end)
@@ -519,7 +519,7 @@ local function fahrstil(f, t)
     f.will_raus = t
     sagt(f, "reicht", 6)
     S.ziel_weg()
-    hinweis(f.name .. " hat genug von deinem Fahrstil. Halt an.")
+    hinweis(U("%s hat genug von deinem Fahrstil. Halt an.", f.name))
   end
   if not f.gelobt and not next(f.vergehen) and f.gefahren > f.meter * .55 then
     f.gelobt = true
@@ -576,23 +576,23 @@ local function ohne_zweiten(f, t, warum)
   local m = f.mit
   m.weg, f.mit = true, nil
   verabschiede(m.ped, f.auto)
-  hinweis(m.name .. warum)
+  hinweis(U(warum, m.name))
   halt_fertig(f, t)
 end
 local function zustieg(f, h, t, d, v)
   local m = f.mit
   if not m.ped then
-    if t > h.frist and d > 40 then return ohne_zweiten(f, t, " wollte nicht länger warten.") end
+    if t > h.frist and d > 40 then return ohne_zweiten(f, t, "%s wollte nicht länger warten.") end
     if h.punkt and d < 120 and not m.kommt then
       m.kommt = true
       auftauchen(m, h.punkt, function() return F.f == f and f.halt == h and not m.weg end, function(ped)
-        if not ped then return ohne_zweiten(f, S.zeit(), " ist nicht aufgetaucht.") end
+        if not ped then return ohne_zweiten(f, S.zeit(), "%s ist nicht aufgetaucht.") end
         h.punkt = m.start
       end)
     end
     return
   end
-  if not S.lebt(m.ped) then return ohne_zweiten(f, t, " kann nicht mehr mitfahren.") end
+  if not S.lebt(m.ped) then return ohne_zweiten(f, t, "%s kann nicht mehr mitfahren.") end
   if S.sitzt(m.ped, f.auto) then
     m.drin, m.vergehen = true, {}
     halt_fertig(f, t)
@@ -600,11 +600,11 @@ local function zustieg(f, h, t, d, v)
   end
   local weit = S.abstand(S.ort(f.auto), S.ort(m.ped))
   if not m.steigt then
-    if t > h.frist and weit > 40 then return ohne_zweiten(f, t, " wollte nicht länger warten.") end
+    if t > h.frist and weit > 40 then return ohne_zweiten(f, t, "%s wollte nicht länger warten.") end
     if weit > 18 or v > STEHT then return end
     local _, _, _, plaetze = S.modell(f.auto)
     m.sitz = S.platz(f.auto, plaetze)
-    if not m.sitz then return ohne_zweiten(f, t, " hat keinen Platz mehr.") end
+    if not m.sitz then return ohne_zweiten(f, t, "%s hat keinen Platz mehr.") end
     m.steigt = t
     S.einsteigen(m.ped, f.auto, m.sitz, 1.5)
   elseif weit > 25 then  -- losgefahren, bevor die Tür zu war
@@ -675,7 +675,7 @@ local function unterwegs(f, t)
   if f.halt then f.nah = rest end  -- der Umweg ist ja bestellt
   if rest > f.nah + 500 and not f.umweg and not f.storniert then f.umweg = true sagt(f, "umweg") end
   if f.aerger and t > (f.pause or 0) and not f.karte then
-    aerger_karte(f, f.storniert and f.name .. " hat storniert und bleibt sitzen" or f.name .. " macht Stress", "Zum Rauswerfen und für die Polizei musst du anhalten.")
+    aerger_karte(f, U(f.storniert and "%s hat storniert und bleibt sitzen" or "%s macht Stress", f.name), "Zum Rauswerfen und für die Polizei musst du anhalten.")
   end
   if f.storniert then return end
   if f.will_raus then
@@ -700,14 +700,14 @@ function PHASE.anfahrt(f, t)
   local d = S.abstand(S.ort(ich), f.start)
   if t > f.frist and d > 40 then
     K.bewertet(3, f.name, "spaet")
-    hinweis(f.name .. " wollte nicht länger warten und hat storniert.")
+    hinweis(U("%s wollte nicht länger warten und hat storniert.", f.name))
     return schluss("vorher")
   end
   if d < 120 and f.start.z and not f.ped and not f.kommt then
     f.kommt = true
     return auftauchen(f, f.start, function() return F.f == f end, function(ped)
       if ped then return end
-      hinweis(f.name .. " ist nicht aufgetaucht. Die Fahrt entfällt.")
+      hinweis(U("%s ist nicht aufgetaucht. Die Fahrt entfällt.", f.name))
       schluss("vorher")
     end)
   end
@@ -735,10 +735,10 @@ function PHASE.einsteigen(f, t)
     starte_fahrt(f, f.auto, f.eintrag, t)
     if f.termin and S.uhr() <= f.termin.um + .05 then
       f.extra = (f.extra or 0) + D.TERMIN.bonus
-      hinweis("Pünktlich! " .. W.geld(D.TERMIN.bonus) .. " Bonus.")
+      hinweis(U("Pünktlich! %s Bonus.", W.geld(D.TERMIN.bonus)))
     end
     local g = f.stamm
-    if g and g.mangel then return S.sag(f.name, "Hallo wieder! Heute aber ohne " .. D.OHNE[g.mangel] .. ", ja?") end
+    if g and g.mangel then return S.sag(f.name, U("Hallo wieder! Heute aber ohne %s, ja?", D.OHNE[g.mangel])) end
     if g then return sagt(f, "stamm") end
     return sagt(f, "hallo")
   end
@@ -809,7 +809,7 @@ function PHASE.weigert(f, t)
   if not S.lebt(f.ped) then return schluss("tot") end
   if not S.sitzt(f.ped, f.auto) then return schluss(f.storniert and "storno" or "rauswurf") end
   if t > (f.pause or 0) then
-    aerger_karte(f, f.name .. " will nicht aussteigen", S.wahl({"Bleib ruhig stehen. Was machst du?", "Irgendwie muss er oder sie raus."}))
+    aerger_karte(f, U("%s will nicht aussteigen", f.name), S.wahl({"Bleib ruhig stehen. Was machst du?", "Irgendwie muss er oder sie raus."}))
   end
 end
 
@@ -832,29 +832,29 @@ end
 local ZEILE = {
   anfahrt = function(f, t)
     local d = S.abstand(S.ort(S.ich()), f.start)
-    return "Hol " .. f.name .. " ab: " .. f.startname, d < 16 and "Halt an" or W.strecke(d) .. (f.termin and ", um " .. E.uhrzeit(f.termin.um) .. " Uhr" or (", noch %d s"):format(math.max(0, (f.frist - t) // 1000)))
+    return U("Hol %s ab: %s", f.name, f.startname), d < 16 and "Halt an" or f.termin and U("%s, um %s Uhr", W.strecke(d), E.uhrzeit(f.termin.um)) or U("%s, noch %d s", W.strecke(d), math.max(0, (f.frist - t) // 1000))
   end,
-  einsteigen = function(f) return f.name .. " steigt ein", "Bleib kurz stehen" end,
+  einsteigen = function(f) return U("%s steigt ein", f.name), "Bleib kurz stehen" end,
   unterwegs = function(f, t)
-    if f.uebel then return f.name .. " ist schlecht", ("Halt an: noch %d s"):format(math.max(0, (f.uebel - t) // 1000)), 0xFF8A70FF end
-    if f.storniert then return "Fahrt storniert", f.name .. " sitzt noch im Auto", 0xFF8A70FF end
-    if f.will_raus then return f.name .. " will aussteigen", "Halt sofort an", 0xFF8A70FF end
-    if f.stopp then return "Kurzer Halt für " .. f.name, "Bleib zehn Sekunden stehen" end
+    if f.uebel then return U("%s ist schlecht", f.name), U("Halt an: noch %d s", math.max(0, (f.uebel - t) // 1000)), 0xFF8A70FF end
+    if f.storniert then return "Fahrt storniert", U("%s sitzt noch im Auto", f.name), 0xFF8A70FF end
+    if f.will_raus then return U("%s will aussteigen", f.name), "Halt sofort an", 0xFF8A70FF end
+    if f.stopp then return U("Kurzer Halt für %s", f.name), "Bleib zehn Sekunden stehen" end
     local h = f.halt
     if h then
       local weg = S.abstand(S.ort(f.auto), h.punkt or h)
-      return h.art == "laden" and "Zwischenstopp: " .. h.name or "Hol " .. f.mit.name .. " dazu: " .. h.name, weg < 18 and "Halt an" or W.strecke(weg)
+      return h.art == "laden" and U("Zwischenstopp: %s", h.name) or U("Hol %s dazu: %s", f.mit.name, h.name), weg < 18 and "Halt an" or W.strecke(weg)
     end
     local d = S.abstand(S.ort(f.auto), f.punkt or f.ziel)
-    return f.name .. " nach " .. f.zielname, d < 22 and "Halt an" or ("%s, %s, Laune %d von 5"):format(W.strecke(d), W.geld(f.preis), math.floor((f.laune or 5) + .5)), (f.laune or 5) < 3 and 0xFF8A70FF or nil
+    return U("%s nach %s", f.name, f.zielname), d < 22 and "Halt an" or U("%s, %s, Laune %d von 5", W.strecke(d), W.geld(f.preis), math.floor((f.laune or 5) + .5)), (f.laune or 5) < 3 and 0xFF8A70FF or nil
   end,
   warten = function(f, t)
     local rest = (f.wartet.bis - t) // 1000
-    return f.name .. " ist kurz im Laden", rest > 0 and ("Warte noch %d s"):format(rest) or f.name .. " kommt zurück"
+    return U("%s ist kurz im Laden", f.name), rest > 0 and U("Warte noch %d s", rest) or U("%s kommt zurück", f.name)
   end,
-  weigert = function(f) return f.name .. " will nicht aussteigen", "Bleib stehen", 0xFF8A70FF end,
+  weigert = function(f) return U("%s will nicht aussteigen", f.name), "Bleib stehen", 0xFF8A70FF end,
   polizei = function() return P.lauf and P.lauf.text or "Polizei", "Bleib beim Auto" end,
-  aussteigen = function(f) return f.name .. " steigt aus", "Bleib kurz stehen" end,
+  aussteigen = function(f) return U("%s steigt aus", f.name), "Bleib kurz stehen" end,
 }
 
 -- ---- Verbindung zur Polizei im Verkehr ----
@@ -881,13 +881,13 @@ function C.nachher(was, l)
   if f.typ == "junkie" and not f.storniert and not l.weg and math.random() < .5 then
     f.will_raus = t
     S.ziel_weg()
-    hinweis(f.name .. " will nach der Kontrolle sofort raus. Halt an.")
+    hinweis(U("%s will nach der Kontrolle sofort raus. Halt an.", f.name))
   end
 end
 function C.verboten()
   local f = F.f
   F.geh_offline()
-  A.melde(("Dein Schein ist für %d Minuten gesperrt. Solange darfst du niemanden fahren."):format(math.ceil(K.s.sperre / 60)))
+  A.melde(U("Dein Schein ist für %d Minuten gesperrt. Solange darfst du niemanden fahren.", math.ceil(K.s.sperre / 60)))
   if L.l and L.l.art == "essen" then L.absagen("Ohne Schein darfst du nicht weiter liefern.") end
   if f and f.phase == "unterwegs" and not f.storniert then
     f.will_raus = S.zeit()
@@ -937,7 +937,7 @@ local function schritt(t)
   if auto and K.s.modus ~= "essen" and K.schnitt() >= D.SCHLECHT then
     flug = E.schlange_tick(t, S.ort(auto), S.tempo(auto) < STEHT)
     if E.schlange then
-      A.zeile = {"Warteschlange am Flughafen", E.schlange.vor > 0 and "Vor dir: " .. E.schlange.vor or "Du bist als Nächstes dran"}
+      A.zeile = {"Warteschlange am Flughafen", E.schlange.vor > 0 and U("Vor dir: %d", E.schlange.vor) or "Du bist als Nächstes dran"}
       if not flug then return end
       naechstes = 0
     end
@@ -948,7 +948,7 @@ local function schritt(t)
     vh.after(0, function()
       local ok, gefunden = pcall(K.s.modus == "essen" and F.essen_angebot or F.neues_angebot, nil, flug and "flughafen" or nil)
       sucht = false
-      if not ok then vh.log("Bestellung: " .. tostring(gefunden)) end
+      if not ok then vh.log(U("Bestellung: %s", tostring(gefunden))) end
       if not F.online and F.angebot then F.geh_offline() end
       if not (ok and gefunden) then naechstes = S.zeit() + 6000 end
     end)

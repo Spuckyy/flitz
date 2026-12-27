@@ -1,5 +1,5 @@
 -- Stammgäste, deine Bewertung der Fahrgäste und die Sperrliste.
-local D, S, K = require("daten"), require("spiel"), require("konto")
+local D, S, K, U = require("daten"), require("spiel"), require("konto"), require("sprache")
 local G = {offen = nil}  -- offen: der letzte Fahrgast, solange du ihn noch bewerten kannst
 
 local function finde(liste, wer)
@@ -41,10 +41,10 @@ function G.nach_fahrt(f, r, eintrag)
     for _, k in ipairs(D.VERGEHEN_REIHE) do if (f.vergehen[k] or 0) > 0 then g.mangel = k break end end
     if (r.sterne or 5) <= 2 then
       weg(K.s.gaeste, wer)
-      return f.name .. " kommt nicht wieder."
+      return U("%s kommt nicht wieder.", f.name)
     end
   elseif r.art == "ok" and not G.offen.aerger and (r.sterne == 5 or r.sterne == 4 and math.random() < .4) and math.random() < D.GAST.wird then
-    if aufnehmen(wer) then return f.name .. " ist jetzt Stammgast." end
+    if aufnehmen(wer) then return U("%s ist jetzt Stammgast.", f.name) end
   end
 end
 
@@ -61,12 +61,12 @@ function G.bewerte(n)
     else
       if z.eintrag and z.eintrag.s > 1 then
         z.eintrag.s = z.eintrag.s - 1
-        text = z.n .. " findet das unfair und zieht dir auch einen Stern ab."
+        text = U("%s findet das unfair und zieht dir auch einen Stern ab.", z.n)
       end
-      if weg(K.s.gaeste, z) then text = z.n .. " ist beleidigt und kommt nicht wieder." end
+      if weg(K.s.gaeste, z) then text = U("%s ist beleidigt und kommt nicht wieder.", z.n) end
     end
   elseif n == 5 and not z.aerger and (z.sterne or 0) >= 4 and math.random() < .5 and aufnehmen(z) then
-    text = z.n .. " freut sich und ist jetzt Stammgast."
+    text = U("%s freut sich und ist jetzt Stammgast.", z.n)
   end
   K.speichern()
   return text

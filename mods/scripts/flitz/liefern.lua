@@ -1,7 +1,7 @@
 -- Touren ohne Fahrgast: Essen ausliefern und Fundsachen zurückbringen.
 local D, W, S, K = require("daten"), require("wirtschaft"), require("spiel"), require("konto")
 local O, B, X, T = require("plaetze"), require("fahrstil"), require("faelle"), require("ziele")
-local C = require("streife")
+local C, U = require("streife"), require("sprache")
 local L = {l = nil, leer = false, nach = nil}  -- nach(eintrag, rang): Folgen einer Bewertung, setzt fahrt.lua
 local STEHT = 1.2
 
@@ -52,12 +52,12 @@ local function fertig(l, t)
   local tipp = sterne >= 4 and math.random() < (sterne == 5 and .5 or .2) and math.max(100, math.floor(l.preis * (.1 + math.random() * .15) / 100 + .5) * 100) or 0
   local summe = l.preis - math.floor(l.preis * K.rang().provision + .5) + tipp
   K.bewertet(sterne, l.name, sterne == 5 and "essen_top" or matsch > spaet * 1.5 and "essen_matsch" or sterne < 4 and "essen_spaet" or "ok")
-  K.gutschrift("Essen für " .. l.name, summe)
+  K.gutschrift({"Essen für %s", l.name}, summe)
   T.plus("essen", 1)
   T.plus("trink", tipp)
   X.takt()
   K.speichern()
-  S.hinweis(("%s%s, %d %s von %s."):format(W.geld(summe), tipp > 0 and " mit " .. W.geld(tipp) .. " Trinkgeld" or "", sterne, sterne == 1 and "Stern" or "Sterne", l.name), "Flitz")
+  S.hinweis(U("%s, %s von %s.", tipp > 0 and U("%s mit %s Trinkgeld", W.geld(summe), W.geld(tipp)) or W.geld(summe), W.zahl_sterne(sterne), l.name), "Flitz")
   local auto = S.auto()
   L.nach(auto and K.eintrag(auto), rang)
 end
@@ -85,13 +85,13 @@ function L.tick(t)
       local s = D.ESSEN.schaden[k]
       if s then
         l.zustand = math.max(0, l.zustand - s)
-        S.hinweis("Das Essen ist noch zu " .. l.zustand .. " % in Ordnung.", "Flitz", 2.5)
+        S.hinweis(U("Das Essen ist noch zu %d %% in Ordnung.", l.zustand), "Flitz", 2.5)
       end
       C.vergehen(k, auto)
     end
   end
   if l.art == "essen" and t > l.frist + 240000 then  -- viel zu spät: der Kunde hat abbestellt
-    return L.absagen(l.name .. " hat das Warten aufgegeben und abbestellt.")
+    return L.absagen(U("%s hat das Warten aufgegeben und abbestellt.", l.name))
   end
   local h = l.phase == "holen" and l.start or l.ziel
   O.haltepunkt(h, p)
@@ -112,11 +112,11 @@ end
 function L.zeile(t)
   local l = L.l
   local weg = l.seit and "Bleib kurz stehen" or (l.d or 999) < 24 and "Halt an" or W.strecke(l.d or 0)
-  if l.art == "fund" then return "Fundsache für " .. l.name .. ": " .. l.zielname, weg end
+  if l.art == "fund" then return U("Fundsache für %s: %s", l.name, l.zielname), weg end
   local rest = (l.frist - t) // 1000
   local zeit = rest >= 0 and ("%d:%02d"):format(rest // 60, rest % 60) or "zu spät"
   local rot = (rest < 0 or l.zustand < 60) and 0xFF8A70FF or nil
-  if l.phase == "holen" then return "Essen abholen: " .. l.startname, weg .. ", " .. zeit, rot end
-  return "Essen für " .. l.name .. ": " .. l.zielname, ("%s, %s, Essen %d %%"):format(weg, zeit, l.zustand), rot
+  if l.phase == "holen" then return U("Essen abholen: %s", l.startname), U("%s, %s", weg, zeit), rot end
+  return U("Essen für %s: %s", l.name, l.zielname), U("%s, %s, Essen %d %%", weg, zeit, l.zustand), rot
 end
 return L

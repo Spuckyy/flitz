@@ -1,6 +1,6 @@
 -- Was beim Fahren auf dem Bildschirm steht: oben die Zeile zur Fahrt, unten ein Hinweis, wenn die App eine Antwort braucht.
 -- Hier gibt es keine Tasten. Geantwortet wird immer in der App.
-local S = require("spiel")
+local S, U = require("spiel"), require("sprache")
 local A = {karte = nil, zeile = nil, melde = nil}
 local TINTE, GELB, WEISS, GRAU = 0x1B2333F0, 0xF7B91EFF, 0xFFFFFFFF, 0xB9C2D3FF
 
@@ -8,7 +8,7 @@ local TINTE, GELB, WEISS, GRAU = 0x1B2333F0, 0xF7B91EFF, 0xFFFFFFFF, 0xB9C2D3FF
 function A.zeige(o)
   o.bis = o.dauer and S.zeit() + o.dauer * 1000
   A.karte = o
-  if A.melde and not o.still then A.melde(o.titel .. ". " .. o.text) end
+  if A.melde and not o.still then A.melde(U(o.titel) .. ". " .. U(o.text)) end
 end
 function A.weg(o) if not o or A.karte == o then A.karte = nil end end
 function A.waehle(i)
@@ -43,20 +43,20 @@ function A.bild(app_offen)
   local b = .56 * f
   local x = .5 - b / 2
   if z then
-    zeige("zeile", z[1] .. "|" .. z[2] .. "|" .. (z[3] or 0) .. "|" .. f, function()
+    zeige("zeile", tostring(U.en) .. z[1] .. "|" .. z[2] .. "|" .. (z[3] or 0) .. "|" .. f, function()
       vh.draw.gradient(x, .028, b, .062, TINTE, TINTE, false, .010)
-      vh.draw.text(z[1], .5, .034, .024, WEISS, 1)
-      vh.draw.text(z[2], .5, .061, .020, z[3] or GELB, 1)
+      vh.draw.text(U(z[1]), .5, .034, .024, WEISS, 1)
+      vh.draw.text(U(z[2]), .5, .061, .020, z[3] or GELB, 1)
     end)
   end
   if k then
     local y, hoehe = .765, .096
-    zeige("karte", k.titel .. "|" .. k.text .. "|" .. f, function()
+    zeige("karte", tostring(U.en) .. k.titel .. "|" .. k.text .. "|" .. f, function()
       vh.draw.gradient(x, y, b, hoehe, TINTE, TINTE, false, .012)
       vh.draw.rect(x + .016 * f, y + .018, .006 * f, .058, GELB)
-      vh.draw.text(k.titel, x + .034 * f, y + .012, .025, WEISS)
-      vh.draw.text(k.text, x + .034 * f, y + .040, .019, GRAU)
-      vh.draw.text("Antworte in der Flitz-App auf dem Handy", x + .034 * f, y + .064, .019, GELB)
+      vh.draw.text(U(k.titel), x + .034 * f, y + .012, .025, WEISS)
+      vh.draw.text(U(k.text), x + .034 * f, y + .040, .019, GRAU)
+      vh.draw.text(U("Antworte in der Flitz-App auf dem Handy"), x + .034 * f, y + .064, .019, GELB)
     end)
     if k.bis then
       vh.draw.rect(x, y + hoehe - .004, b * math.max(0, math.min(1, (k.bis - S.zeit()) / (k.dauer * 1000))), .004, GELB)

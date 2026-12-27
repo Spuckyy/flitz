@@ -1,10 +1,10 @@
-# Flitz 0.4.0 (beta)
+# Flitz 0.5.0 (beta)
 
 by nukkye
 
 ![App pages, rendered preview](bilder/1-titel.png)
 
-Flitz turns you into a ride-hailing driver. Everything runs through its own app on the in-game phone. The mod's text (app, messages, passengers) is in German only for now.
+Flitz turns you into a ride-hailing driver. Everything runs through its own app on the in-game phone. The app, all messages and everything passengers say come in English and German. Flitz follows the game's language. You can also pick one yourself in the app: Profile > Settings.
 
 ## Rides
 - Accept or decline orders, surge prices by time, weekend and rain

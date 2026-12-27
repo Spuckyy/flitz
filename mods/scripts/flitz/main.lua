@@ -1,7 +1,9 @@
 -- Flitz: ein Fahrdienst mit eigener App, Zulassung, Fahrgästen, Polizei und Bewertungen.
 math.randomseed(vh.ticks())
 local S, K, A, F = require("spiel"), require("konto"), require("karte"), require("fahrt")
-local H, V, E, C = require("handy"), require("flotte"), require("alltag"), require("streife")
+local H, V, E, C, U = require("handy"), require("flotte"), require("alltag"), require("streife"), require("sprache")
+
+U.pruefe()
 
 H.start()
 A.melde, V.nach = H.nachricht, F.folgen
@@ -9,7 +11,7 @@ A.melde, V.nach = H.nachricht, F.folgen
 -- Die einzige eigene Taste, falls sich das Handy gerade nicht herausholen lässt
 local _, belegt = vh.input_claim({0x21}, "Flitz-App ohne Handy")
 if belegt and belegt ~= "" and not belegt:find(vh.mod.name, 1, true) then  -- nach dem Neuladen meldet sich noch der eigene alte Anspruch
-  vh.log("Bild auf gehört schon " .. belegt .. ", die App geht nur auf dem Handy")
+  vh.log(U("Bild auf gehört schon %s, die App geht nur auf dem Handy", belegt))
 else
   vh.hotkey("PAGEUP", H.tafel)
 end
@@ -20,6 +22,7 @@ vh.every(200, function()
 end)
 vh.every(2000, function()
   if not S.ich() then return end
+  U.pruefe()
   S.aufraeumen()
   V.tick()
   S.miss("Alltag", E.tick, F.online)
@@ -46,4 +49,4 @@ vh.on_unload(function()
   S.aufraeumen(true)
   K.speichern()
 end)
-vh.log("Flitz " .. vh.mod.version .. " ist da. Handy-App oder Bild auf.")
+vh.log(U("Flitz %s ist da. Handy-App oder Bild auf.", vh.mod.version))

@@ -1,5 +1,5 @@
 -- Die Zulassung: Personenbeförderungsschein, Auto anmelden, Hauptuntersuchung. Alles in der App unter Auto.
-local D, S, K = require("daten"), require("spiel"), require("konto")
+local D, W, S, K, U = require("daten"), require("wirtschaft"), require("spiel"), require("konto"), require("sprache")
 local Z = {arbeitet = false}
 local TITEL = "Zulassung"
 
@@ -35,7 +35,7 @@ function Z.mangel(auto)
   local z = S.zustand(auto)
   local e = K.eintrag(auto)
   if e and math.min(e.reifen or 100, e.bremsen or 100) < D.WERKSTATT.warnung then return "Reifen oder Bremsen sind zu abgefahren. Fahr erst in eine Werkstatt." end
-  if z < D.HU_ZUSTAND then return ("Zu beschädigt: Zustand %d %%, nötig sind %d %%. Lass es erst reparieren."):format(z * 100 // 1, D.HU_ZUSTAND * 100 // 1) end
+  if z < D.HU_ZUSTAND then return U("Zu beschädigt: Zustand %d %%, nötig sind %d %%. Lass es erst reparieren.", z * 100 // 1, D.HU_ZUSTAND * 100 // 1) end
 end
 
 local function anmelden(auto)
@@ -44,18 +44,18 @@ local function anmelden(auto)
   if #K.s.autos >= D.MAX_AUTOS then return S.hinweis("Mehr als fünf Autos gehen nicht. Melde erst eins ab.", TITEL) end
   local schluessel, name, klasse = S.modell(auto)
   local schild = S.kennzeichen(auto)
-  bearbeite(D.GEBUEHR.anmelden, "Anmeldung " .. name, function()
+  bearbeite(D.GEBUEHR.anmelden, {"Anmeldung %s", name}, function()
     table.insert(K.s.autos, {modell = schluessel, name = name, klasse = klasse, schild = schild, hu = D.HU_FAHRTEN, dreckig = false, fahrten = 0})
-    S.hinweis(name .. " ist angemeldet. Du kannst online gehen.", TITEL)
+    S.hinweis(U("%s ist angemeldet. Du kannst online gehen.", name), TITEL)
   end)
 end
 
 local function untersuchung(auto, e)
   local mangel = Z.mangel(auto)
   if mangel then return S.hinweis(mangel, TITEL) end
-  bearbeite(D.GEBUEHR.hu, "Hauptuntersuchung " .. e.name, function()
+  bearbeite(D.GEBUEHR.hu, {"Hauptuntersuchung %s", e.name}, function()
     e.hu = D.HU_FAHRTEN
-    S.hinweis("Bestanden. Gilt für " .. D.HU_FAHRTEN .. " Fahrten.", TITEL)
+    S.hinweis(U("Bestanden. Gilt für %d Fahrten.", D.HU_FAHRTEN), TITEL)
   end)
 end
 
@@ -70,7 +70,7 @@ function Z.angebot(auto)
     l[#l + 1] = {t = "Nachschulung", preis = D.PUNKTE.schulung, fn = function()
       bearbeite(D.PUNKTE.schulung, "Nachschulung", function()
         K.s.punkte, K.s.schulung = math.max(0, K.s.punkte - D.PUNKTE.abbau), S.datum()
-        S.hinweis("Geschafft. Du hast noch " .. K.s.punkte .. (K.s.punkte == 1 and " Punkt." or " Punkte."), TITEL)
+        S.hinweis(U("Geschafft. Du hast noch %s.", W.zahl_punkte(K.s.punkte)), TITEL)
       end)
     end}
   end

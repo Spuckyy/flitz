@@ -1,4 +1,5 @@
 -- Alles, was das Spiel fragt oder ihm etwas sagt. Die anderen Dateien rufen keine Spielfunktionen direkt auf.
+local U = require("sprache")
 local nav = require("nav")
 local KLASSEN = require("fahrzeuge")
 local S = {}
@@ -10,7 +11,7 @@ function S.versuch(name, ...)
   if ok then return wert end
   if not gemeldet[name] then
     gemeldet[name] = true
-    vh.log("geht nicht: " .. tostring(name) .. ": " .. tostring(wert))
+    vh.log(U("geht nicht: %s: %s", tostring(name), tostring(wert)))
   end
 end
 
@@ -70,7 +71,7 @@ function S.miss(was, fn, ...)
   local ms = (os.clock() - t) * 1000
   if ms >= 8 and ms > (langsam[was] or 0) * 1.5 then
     langsam[was] = ms
-    vh.log(("Ruckler: %s hat %.0f ms gebraucht"):format(was, ms))
+    vh.log(U("Ruckler: %s hat %.0f ms gebraucht", was, ms))
   end
   return table.unpack(r, 1, r.n)
 end
@@ -84,7 +85,7 @@ function S.zustand(a)
   local b, m = vh.native("VEHICLE::GET_VEHICLE_BODY_HEALTH", a), vh.native("VEHICLE::GET_VEHICLE_ENGINE_HEALTH", a)
   if gemessen ~= a then
     gemessen = a
-    vh.log(("Zustand: Karosserie %.2f, Motor %.2f"):format(b, m))
+    vh.log(U("Zustand: Karosserie %.2f, Motor %.2f", b, m))
   end
   return math.min(anteil(b), anteil(m))
 end
@@ -208,10 +209,11 @@ end
 -- Der Hinweis unten links. Er bleibt nur so lange, wie man zum Lesen braucht, und ein neuer ersetzt den alten
 local hinweis_id
 function S.hinweis(text, titel, s)
+  text, titel = U(text), U(titel)
   if hinweis_id then vh.hud.clear(hinweis_id, "hint") end
   hinweis_id = vh.hud.hint(text, titel, s or math.max(2.5, math.min(5, 1 + (utf8.len(text) or #text) / 24)))
 end
-function S.sag(wer, text, s) vh.hud.subtitle(wer .. ": " .. text, s or 5) end
+function S.sag(wer, text, s) vh.hud.subtitle(U(wer) .. ": " .. U(text), s or 5) end
 function S.wahl(liste) return liste[math.random(#liste)] end
 
 -- ---- Tasten ----

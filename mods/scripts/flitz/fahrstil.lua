@@ -1,5 +1,6 @@
 -- Schaut dem Fahrer auf die Finger: Tempo, rote Ampeln, Gegenverkehr, Gehweg, Fußgänger, Unfälle, Vollbremsungen, Sprünge.
 -- F.tick ruft B.tick alle 200 ms auf und bekommt zurück, was gerade passiert ist.
+local U = require("sprache")
 local S = require("spiel")
 local B = {}
 
@@ -34,7 +35,7 @@ function B.limit(p)
   if ok and knoten and knoten ~= 0 and knoten ~= -1 then
     local gut, v = pcall(vh.native, "_UNNAMED::_0x59394921903842F9", knoten, false)  -- _GET_ROAD_NODE_SPEED_LIMIT
     if gut and type(v) == "number" and v > 3 and v < 60 then
-      einmal("limit", ("Tempolimit kommt vom Spiel: %.0f km/h"):format(v * 3.6))
+      einmal("limit", U("Tempolimit kommt vom Spiel: %.0f km/h", v * 3.6))
       return v
     end
   end
@@ -63,16 +64,16 @@ function B.tick(b, t)
       local gut, her = pcall(vh.native, q.fn, ich)
       if not gut or type(her) ~= "number" then
         kaputt[k] = true
-        einmal(k, "Fahrstil: das Spiel sagt nichts zu " .. k)
+        einmal(k, U("Fahrstil: das Spiel sagt nichts zu %s", k))
       elseif her >= 0 and her <= dt + 60 then
         -- Wer seit Sekunden steht, kann nichts verbrechen: dann stimmt die Antwort nicht
         if b.steht and t - b.steht > 4000 then
           kaputt[k] = true
-          einmal(k, "Fahrstil: " .. k .. " meldet im Stand, wird nicht mehr gewertet")
+          einmal(k, U("Fahrstil: %s meldet im Stand, wird nicht mehr gewertet", k))
         else
           b.seit[k] = b.seit[k] or t
           if t - b.seit[k] >= q.dauer and v > (q.dauer > 0 and 5 or 1.5) then
-            einmal(k, "Fahrstil: " .. k .. " erkannt")
+            einmal(k, U("Fahrstil: %s erkannt", k))
             melde(k == "rempler" and "unfall" or k, q.pause)
           end
         end

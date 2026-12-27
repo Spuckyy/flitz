@@ -1,7 +1,7 @@
 -- Die Streife: fährt an, holt den Fahrgast aus dem Auto, setzt ihn in den Streifenwagen und fährt ab.
 -- Der eingebaute Verhaftungsbefehl des Spiels startet bei gespawnten Beamten nicht, darum läuft alles in einzelnen Schritten.
 -- Jeder Schritt hat eine Frist, damit nichts hängen bleibt.
-local D, S = require("daten"), require("spiel")
+local D, S, U = require("daten"), require("spiel"), require("sprache")
 local nav = require("nav")
 local P = {lauf = nil}
 
@@ -130,14 +130,14 @@ function P.rufen(o)
   vh.after(0, function()
     local ok, ergebnis = pcall(szene, l, o)
     if not ok then
-      vh.log("Polizei: " .. tostring(ergebnis))
+      vh.log(U("Polizei") .. ": " .. tostring(ergebnis))
       ergebnis = "keine"
     end
     P.lauf = nil
     if not l.geschlossen then o.fertig(ergebnis) end
     if ergebnis ~= "gesucht" then
       local gut, warum = pcall(abfahrt, l)
-      if not gut then vh.log("Abfahrt: " .. tostring(warum)) end
+      if not gut then vh.log(U("Abfahrt: %s", tostring(warum))) end
     end
     raeume(l, 90000)
     if ergebnis == "abgeholt" and S.da(l.ped) then S.vergiss(l.ped, 90000) end

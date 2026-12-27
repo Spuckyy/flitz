@@ -1,24 +1,8 @@
 """Malt das App-Symbol und schreibt es als PNG und als .ytd (daraus macht vicerpf die Bildsammlung für GTA VI)."""
 import struct, zlib, pathlib
-from PIL import Image, ImageDraw
+from PIL import Image
 HIER = pathlib.Path(__file__).parent
-S = 1024
-GELB, DUNKEL, TINTE, WEISS = (247, 185, 30, 255), (222, 158, 8, 255), (27, 35, 51, 255), (255, 255, 255, 255)
-
-def male():
-    b = Image.new("RGBA", (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(b)
-    d.ellipse((4, 4, S - 4, S - 4), fill=DUNKEL)
-    d.ellipse((26, 26, S - 26, S - 26), fill=GELB)
-    # Auto von vorn, darüber das Dachschild
-    d.rounded_rectangle((412, 236, 612, 318), 26, fill=TINTE)
-    d.polygon([(338, 318), (686, 318), (762, 520), (262, 520)], fill=TINTE)
-    d.rounded_rectangle((214, 478, 810, 706), 62, fill=TINTE)
-    d.rounded_rectangle((250, 670, 360, 790), 30, fill=TINTE)
-    d.rounded_rectangle((664, 670, 774, 790), 30, fill=TINTE)
-    d.polygon([(376, 364), (648, 364), (694, 488), (330, 488)], fill=GELB)
-    d.ellipse((264, 546, 366, 636), fill=GELB); d.ellipse((658, 546, 760, 636), fill=GELB)
-    d.polygon([(536, 520), (446, 622), (508, 622), (484, 694), (580, 588), (516, 588)], fill=GELB)  # Blitz im Grill
-    return b
+from logo_bauen import kachel
 
 def ytd(bild, name):
     pix, stufen, b = b"", 0, bild
@@ -48,6 +32,6 @@ def ytd(bild, name):
     z = zlib.compressobj(9, zlib.DEFLATED, -15)
     return struct.pack("<4sIII", b"RSC7", 13, 1 << 27 | 4, 13 << 28 | 1 << 17 | 4) + z.compress(bytes(s) + g) + z.flush()
 
-b = male().resize((128, 128), Image.LANCZOS)
+b = kachel()
 b.save(HIER / "flitz.png")
 (HIER / "flitz.ytd").write_bytes(ytd(b, "flitz_symbol"))

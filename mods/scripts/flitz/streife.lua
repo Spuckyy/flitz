@@ -1,7 +1,7 @@
 -- Polizei im Verkehr: eine Streife ist unterwegs, sieht Verstöße, hält dich an und kontrolliert. Dazu die festen Blitzer.
 local D, W, S, K = require("daten"), require("wirtschaft"), require("spiel"), require("konto")
 local A, B, O, P = require("karte"), require("fahrstil"), require("plaetze"), require("polizei")
-local nav = require("nav")
+local nav, U = require("nav"), require("sprache")
 local C = {lauf = nil, streife = nil}
 -- Setzt fahrt.lua: vorher() räumt offene Fragen weg, nachher(was) sagt dem Fahrgast Bescheid, verboten() nimmt dich vom Netz
 C.vorher, C.nachher, C.verboten = function() end, function() end, function() end
@@ -49,21 +49,21 @@ local function strafe(l, wofuer, cent, punkte)
   cent = math.floor(cent / 100 + .5) * 100
   K.bussgeld(wofuer, cent)
   l.weg = K.punkte(punkte)
-  return W.geld(cent) .. (punkte > 0 and (" und %d %s"):format(punkte, punkte == 1 and "Punkt" or "Punkte") or "")
+  return punkte > 0 and U("%s und %s", W.geld(cent), W.zahl_punkte(punkte)) or W.geld(cent)
 end
 
 -- Prüft Fahrer und Papiere. -> Satz, was dabei herauskam
 local function papiere(l, auto)
   local e = K.eintrag(auto)
-  if S.zustand(auto) < .5 then return "Ihr Auto ist nicht verkehrssicher. " .. strafe(l, "Auto nicht verkehrssicher", D.POLIZEI.mangel, 1) .. "." end
-  if e and math.min(e.reifen or 100, e.bremsen or 100) < 10 then return "Reifen oder Bremsen sind abgefahren. " .. strafe(l, "Abgefahrene Reifen oder Bremsen", D.POLIZEI.mangel, 1) .. "." end
+  if S.zustand(auto) < .5 then return U("Ihr Auto ist nicht verkehrssicher. %s.", strafe(l, "Auto nicht verkehrssicher", D.POLIZEI.mangel, 1)) end
+  if e and math.min(e.reifen or 100, e.bremsen or 100) < 10 then return U("Reifen oder Bremsen sind abgefahren. %s.", strafe(l, "Abgefahrene Reifen oder Bremsen", D.POLIZEI.mangel, 1)) end
 end
 local function gespraech(l, auto)
   if S.angetrunken() then
     S.sag("Polizei", "Sie haben getrunken. Der Schein bleibt hier.", 5)
     K.bussgeld("Alkohol am Steuer", D.POLIZEI.alkohol)
     K.s.sperre, l.weg = D.PUNKTE.sperre_s, true
-    return "Alkohol am Steuer: " .. W.geld(D.POLIZEI.alkohol) .. ", der Schein ist gesperrt."
+    return U("Alkohol am Steuer: %s, der Schein ist gesperrt.", W.geld(D.POLIZEI.alkohol))
   end
   if not l.grund then
     S.sag("Polizei", "Allgemeine Verkehrskontrolle. Führerschein und Papiere, bitte.", 5)
@@ -77,7 +77,7 @@ local function gespraech(l, auto)
     gehweg = "Der Gehweg ist für Fußgänger.", fussgaenger = "Sie haben jemanden angefahren!", unfall = "Das hat ganz schön geknallt."})[l.grund], 5)
   local o = {"Zugeben", "Ausreden"}
   if K.s.extras.kamera then o[3] = "Dashcam zeigen" end
-  local i = frage(l, "Polizeikontrolle", v.name .. ": " .. W.geld(v.bussgeld) .. " und " .. v.punkte .. (v.punkte == 1 and " Punkt" or " Punkte"), o)
+  local i = frage(l, "Polizeikontrolle", U("%s: %s", v.name, U("%s und %s", W.geld(v.bussgeld), W.zahl_punkte(v.punkte))), o)
   if l.abbruch then return end
   if i == 2 then
     if math.random() < D.POLIZEI.ausrede + (K.schnitt() > 4.5 and .1 or 0) then
@@ -85,7 +85,7 @@ local function gespraech(l, auto)
       return "Nur eine Verwarnung."
     end
     S.sag("Polizei", "Die Ausrede höre ich heute zum dritten Mal. Das wird teurer.", 5)
-    return v.name .. ": " .. strafe(l, "Bußgeld: " .. v.name, v.bussgeld * D.POLIZEI.teurer, v.punkte) .. "."
+    return U("%s: %s.", v.name, strafe(l, {"Bußgeld: %s", v.name}, v.bussgeld * D.POLIZEI.teurer, v.punkte))
   elseif i == 3 then
     if math.random() < D.POLIZEI.video[l.grund] then
       S.sag("Polizei", "Stimmt, das Video zeigt es. Da war nichts. Gute Fahrt.", 5)
@@ -95,7 +95,7 @@ local function gespraech(l, auto)
   else
     S.sag("Polizei", "Ehrlich ist gut. Zahlen müssen Sie trotzdem.", 5)
   end
-  return v.name .. ": " .. strafe(l, "Bußgeld: " .. v.name, v.bussgeld, v.punkte) .. "."
+  return U("%s: %s.", v.name, strafe(l, {"Bußgeld: %s", v.name}, v.bussgeld, v.punkte))
 end
 
 local function stoerung(l)
@@ -107,7 +107,7 @@ local function geflohen(l)
   l.abbruch = "flucht"
   l.weg = K.punkte(D.POLIZEI.flucht_punkte)
   S.fahndung(1)
-  S.hinweis("Du bist vor der Kontrolle geflohen: " .. D.POLIZEI.flucht_punkte .. " Punkte, und jetzt wirst du gesucht.", "Polizei")
+  S.hinweis(U("Du bist vor der Kontrolle geflohen: %d Punkte, und jetzt wirst du gesucht.", D.POLIZEI.flucht_punkte), "Polizei")
 end
 
 local function szene(l)
@@ -146,7 +146,7 @@ local function szene(l)
   if l.abbruch then return end
   if weg() then return geflohen(l) end
   vh.wait(2500)
-  S.hinweis(satz .. (l.weg and " Dein Schein ist gesperrt." or ""), "Polizei")
+  S.hinweis(U(satz) .. (l.weg and " " .. U("Dein Schein ist gesperrt.") or ""), "Polizei")
   l.fertig = true
 end
 
@@ -163,7 +163,7 @@ function C.anhalten(auto, grund)
     local ok, warum = true, nil
     if l.wagen or P.wagen(l, 50, 110) then
       ok, warum = pcall(szene, l)
-      if not ok then vh.log("Kontrolle: " .. tostring(warum)) end
+      if not ok then vh.log(U("Kontrolle: %s", tostring(warum))) end
     end
     if l.karte then A.weg(l.karte) end
     C.lauf = nil
@@ -209,12 +209,12 @@ local function blitzer(auto, t)
   if S.abstand(S.ort(auto), n.p) > D.BLITZER.weit or S.tempo(auto) < n.limit * D.BLITZER.ab + 1.5 then return end
   blitz_ruhe = t + D.BLITZER.pause_s * 1000
   local v = D.VERGEHEN.tempo
-  K.bussgeld("Geblitzt: " .. n.o[1], v.bussgeld)
+  K.bussgeld({"Geblitzt: %s", n.o[1]}, v.bussgeld)
   local weg = K.punkte(v.punkte)
   local neu = true
   for _, b in ipairs(K.s.blitzer) do if b == n.o[1] then neu = false end end
   if neu then table.insert(K.s.blitzer, 1, n.o[1]) end
-  S.hinweis(("Geblitzt bei %s: %.0f statt %.0f km/h. %s und 1 Punkt."):format(n.o[1], S.tempo(auto) * 3.6, n.limit * 3.6, W.geld(v.bussgeld)), "Flitz")
+  S.hinweis(U("Geblitzt bei %s: %.0f statt %.0f km/h. %s und 1 Punkt.", n.o[1], S.tempo(auto) * 3.6, n.limit * 3.6, W.geld(v.bussgeld)), "Flitz")
   if weg then C.verboten() end
 end
 
@@ -278,7 +278,7 @@ end
 function C.zeile(t)
   local l = C.lauf
   if not l then return end
-  return l.text, l.ende and ("Noch %d s"):format(math.max(0, (l.ende - t) // 1000)) or l.frage and "Antworte in der App" or "Der Motor bleibt aus", 0xFF8A70FF
+  return l.text, l.ende and U("Noch %d s", math.max(0, (l.ende - t) // 1000)) or l.frage and "Antworte in der App" or "Der Motor bleibt aus", 0xFF8A70FF
 end
 function C.entladen()
   C.zu = true

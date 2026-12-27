@@ -1,11 +1,12 @@
 -- Das Fahrerkonto: was gespeichert wird, Guthaben, Bewertungen und die Verbindung zum Spielgeld (FlitzGeld.asi).
-local D, W, S = require("daten"), require("wirtschaft"), require("spiel")
+local D, W, S, U = require("daten"), require("wirtschaft"), require("spiel"), require("sprache")
 local K = {}
 
 local LEER = {schein = false, autos = {}, guthaben = 0, bewertungen = {}, fahrten = 0, verdient = 0, ausgaben = 0, verlauf = {},
-  extras = {}, snacks = 0, gaeste = {}, gesperrt = {}, filter = {}, ziele = {}, funde = {}, bewerber = {}, modus = "fahrt", punkte = 0, sperre = 0, sauber = 0, blitzer = {}, termine = {}, woche = {}, muede = 0, angenommen = 0, abgelehnt = 0, raus = {}, start = D.START, schlecht = false, versichert = "", tag = {datum = "", umsatz = 0, fahrten = 0}}
+  extras = {}, snacks = 0, gaeste = {}, gesperrt = {}, filter = {}, ziele = {}, funde = {}, bewerber = {}, modus = "fahrt", sprache = "auto", punkte = 0, sperre = 0, sauber = 0, blitzer = {}, termine = {}, woche = {}, muede = 0, angenommen = 0, abgelehnt = 0, raus = {}, start = D.START, schlecht = false, versichert = "", tag = {datum = "", umsatz = 0, fahrten = 0}}
 K.s = vh.store.get("stand", {})
 for k, v in pairs(LEER) do if K.s[k] == nil then K.s[k] = v end end
+U.setze(K.s.sprache)
 function K.speichern() vh.store.set("stand", K.s) end
 
 -- ---- Spielgeld ----
@@ -43,7 +44,7 @@ function K.zahle(cent, wofuer, fn)
   if K.geld_da then
     local dollar = (rest + 99) // 100
     return auftrag(-dollar, function(ok)
-      if not ok then return fn(false, "Dafür fehlt dir Geld: " .. W.geld(cent)) end
+      if not ok then return fn(false, U("Dafür fehlt dir Geld: %s", W.geld(cent))) end
       K.s.guthaben = K.s.guthaben - vom_konto + (dollar * 100 - rest)
       fertig()
     end)
@@ -74,6 +75,7 @@ function K.auszahlen(fn)
   end)
 end
 
+-- text: ein deutscher Satz oder {"Satz mit %s", Teil}, damit er in jeder Sprache lesbar bleibt
 function K.buche(text, cent)
   table.insert(K.s.verlauf, 1, {t = text, c = cent})
   while #K.s.verlauf > 30 do table.remove(K.s.verlauf) end
@@ -150,13 +152,13 @@ end
 -- Was gegen eine Fahrt mit diesem Auto spricht, oder nil
 function K.einwand(auto)
   if not K.s.schein then return "Dir fehlt der Personenbeförderungsschein. Beantrage ihn unter Auto." end
-  if K.s.sperre > 0 then return ("Dein Schein ist gesperrt, noch %d min. Du hast zu viele Punkte."):format(math.ceil(K.s.sperre / 60)) end
+  if K.s.sperre > 0 then return U("Dein Schein ist gesperrt, noch %d min. Du hast zu viele Punkte.", math.ceil(K.s.sperre / 60)) end
   if K.s.erschoepft then return "Du bist zu müde. Mach Pause, schlaf oder trink einen Kaffee." end
   if not auto then return "Setz dich in dein angemeldetes Auto." end
   if K.gesperrt(auto) then return "Dieses Auto ist bei Flitz gesperrt. Du brauchst ein anderes." end
   local e = K.eintrag(auto)
   if not e then return "Dieses Auto ist nicht angemeldet. Melde es unter Auto an." end
-  if e.fahrer then return "Mit diesem Auto fährt " .. e.fahrer.n .. " für dich. Nimm ein anderes oder kündige in der Flotte." end
+  if e.fahrer then return U("Mit diesem Auto fährt %s für dich. Nimm ein anderes oder kündige in der Flotte.", e.fahrer.n) end
   if (e.reifen or 100) <= 0 or (e.bremsen or 100) <= 0 then return "Reifen oder Bremsen sind am Ende. Fahr in eine Werkstatt." end
   if e.hu <= 0 then return "Die Hauptuntersuchung ist abgelaufen. Mach sie unter Auto." end
 end

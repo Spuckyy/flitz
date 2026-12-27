@@ -1,5 +1,5 @@
 -- Der Alltag eines Fahrers: Tank und Verschleiß, Müdigkeit, Punkte, Steuern, Vorbestellungen und die Schlange am Flughafen.
-local D, W, S, K, A, O = require("daten"), require("wirtschaft"), require("spiel"), require("konto"), require("karte"), require("plaetze")
+local D, W, S, K, A, O, U = require("daten"), require("wirtschaft"), require("spiel"), require("konto"), require("karte"), require("plaetze"), require("sprache")
 local E = {schlange = nil, nah = {}}  -- nah: Tankstelle, Werkstatt oder Café, an dem du gerade stehst
 E.arbeitet = function() return false end  -- ob gerade eine Fahrt oder Lieferung läuft, setzt fahrt.lua
 
@@ -54,14 +54,14 @@ local function verbrauch(auto, e)
   if e.tank <= 0 then
     e.tank = D.TANK.reserve
     K.bussgeld("Pannendienst", D.TANK.pannendienst)
-    S.hinweis(E.wort(e) .. " leer. Der Pannendienst hilft dir weiter: " .. W.geld(D.TANK.pannendienst) .. ".", "Flitz")
+    S.hinweis(U("%s leer. Der Pannendienst hilft dir weiter: %s.", E.wort(e), W.geld(D.TANK.pannendienst)), "Flitz")
   elseif e.tank < D.TANK.warnung and not e.gewarnt then
     e.gewarnt = true
-    S.hinweis(E.wort(e) .. " fast leer. In der App unter Auto findest du die nächste Tankstelle.", "Flitz")
+    S.hinweis(U("%s fast leer. In der App unter Auto findest du die nächste Tankstelle.", E.wort(e)), "Flitz")
   end
   if math.min(e.reifen, e.bremsen) < D.WERKSTATT.warnung and not e.warnung then
     e.warnung = true
-    S.hinweis((e.reifen < e.bremsen and "Die Reifen sind" or "Die Bremsen sind") .. " fast am Ende. Fahr bald in eine Werkstatt.", "Flitz")
+    S.hinweis(e.reifen < e.bremsen and "Die Reifen sind fast am Ende. Fahr bald in eine Werkstatt." or "Die Bremsen sind fast am Ende. Fahr bald in eine Werkstatt.", "Flitz")
   end
 end
 
@@ -79,7 +79,7 @@ function E.termin_vielleicht(f, klasse)
   local z = {n = f.name, m = f.modell, typ = f.typ, um = um, x = von[3], y = von[4], ort = von[1], zx = nach[3], zy = nach[4], ziel = nach[1], viertel = nach[2],
     meter = meter, preis = W.preis(meter, meter / 13 + 30, klasse, D.TERMIN.faktor)}
   table.insert(K.s.termine, z)
-  A.melde(("%s möchte dich vorbestellen: %s Uhr bei %s, %s. Absagen geht in der App unter Fahrten."):format(z.n, E.uhrzeit(um), z.ort, W.geld(z.preis)))
+  A.melde(U("%s möchte dich vorbestellen: %s Uhr bei %s, %s. Absagen geht in der App unter Fahrten.", z.n, E.uhrzeit(um), z.ort, W.geld(z.preis)))
 end
 function E.termin_weg(z) for i, o in ipairs(K.s.termine) do if o == z then table.remove(K.s.termine, i) return true end end end
 -- Ein Termin beginnt eine Stunde vorher und verfällt kurz danach
@@ -91,11 +91,11 @@ local function termine()
     if u > z.um + D.TERMIN.kulanz then
       table.remove(K.s.termine, i)
       K.bewertet(1, z.n, "versetzt")
-      A.melde("Du hast den Termin mit " .. z.n .. " verpasst: ein Stern.")
+      A.melde(U("Du hast den Termin mit %s verpasst: ein Stern.", z.n))
       K.speichern()
     elseif not z.erinnert and z.um - u <= 1 then
       z.erinnert = true
-      A.melde(("Um %s Uhr wartet %s bei %s. Starte die Fahrt in der App."):format(E.uhrzeit(z.um), z.n, z.ort))
+      A.melde(U("Um %s Uhr wartet %s bei %s. Starte die Fahrt in der App.", E.uhrzeit(z.um), z.n, z.ort))
     end
   end
 end
@@ -126,7 +126,7 @@ local function steuer()
   local cent = math.floor(gewinn * D.STEUER.satz / 100) * 100
   if cent > 0 then
     K.bussgeld("Steuern der Woche", cent)
-    A.melde("Die Woche ist um. Auf " .. W.geld(gewinn) .. " Gewinn zahlst du " .. W.geld(cent) .. " Steuern.")
+    A.melde(U("Die Woche ist um. Auf %s Gewinn zahlst du %s Steuern.", W.geld(gewinn), W.geld(cent)))
   end
   K.s.woche = {start = tag, umsatz = 0, ausgaben = K.s.ausgaben}
   K.speichern()
@@ -164,7 +164,7 @@ function E.tick(online)
     K.s.sperre = math.max(0, K.s.sperre - s)
     if K.s.sperre <= 0 then
       K.s.punkte = math.min(K.s.punkte, D.PUNKTE.danach)
-      A.melde("Dein Schein ist wieder frei. Du startest mit " .. K.s.punkte .. " Punkten.")
+      A.melde(U("Dein Schein ist wieder frei. Deine Punkte: %d.", K.s.punkte))
       K.speichern()
     end
   end

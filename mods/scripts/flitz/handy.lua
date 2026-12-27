@@ -3,7 +3,7 @@
 local D, W, S, K = require("daten"), require("wirtschaft"), require("spiel"), require("konto")
 local A, F, Z, P = require("karte"), require("fahrt"), require("amt"), require("polizei")
 local G, T, X, L, V = require("gaeste"), require("ziele"), require("faelle"), require("liefern"), require("flotte")
-local C, E, O = require("streife"), require("alltag"), require("plaetze")
+local C, E, O, U = require("streife"), require("alltag"), require("plaetze"), require("sprache")
 local H = {offen = nil, tab = 1, fokus = 1, stapel = {}}  -- stapel: geöffnete Unterseiten, zurück geht eine Ebene hoch
 
 H.APP = vh.joaat("flitz_fahrdienst")
@@ -18,7 +18,7 @@ local RAND = .055
 local ox, oy, bw, bh = 0, 0, 1, 1
 local function rect(x, y, w, h, c) vh.draw.rect(ox + x * bw, oy + y * bh, w * bw, h * bh, c) end
 local function karte(x, y, w, h, c, r) vh.draw.gradient(ox + x * bw, oy + y * bh, w * bw, h * bh, c, c, false, (r or .012) * bh) end
-local function text(t, x, y, s, c, a, schrift) vh.draw.text(t, ox + x * bw, oy + y * bh, s * bh, c, a or 0, schrift or 0) end
+local function text(t, x, y, s, c, a, schrift) vh.draw.text(U(t), ox + x * bw, oy + y * bh, s * bh, c, a or 0, schrift or 0) end
 local breiten, zahl = {}, 0
 local function breite(t, s)
   local k = s .. t
@@ -31,6 +31,7 @@ local function breite(t, s)
   return b
 end
 local function kuerze(t, s, max)
+  t = U(t)
   if breite(t, s) <= max then return t end
   local n = utf8.len(t)
   while n > 1 and breite(t:sub(1, utf8.offset(t, n) - 1) .. "…", s) > max do n = n - 1 end
@@ -38,6 +39,7 @@ local function kuerze(t, s, max)
 end
 local function absatz(t, x, y, s, c, max)
   local zeile = ""
+  t = U(t)
   for wort in t:gmatch("%S+") do
     local neu = zeile == "" and wort or zeile .. " " .. wort
     if breite(neu, s) > max and zeile ~= "" then
@@ -66,6 +68,7 @@ local function sterne(x, y, n, r)
   for i = 1, 5 do stern(x + (i - 1) * r * 4.8, y, r, i <= n and GELB or LINIE) end
 end
 local function zeile(links, rechts, y, c)
+  rechts = U(rechts)
   text(kuerze(links, .022, .88 - breite(rechts, .022) - .03), RAND, y, .022, GRAU)
   text(rechts, 1 - RAND, y, .022, c or TINTE, 2)
   return y + .034
@@ -98,44 +101,44 @@ local function seite_ziele(y)
     rect(RAND + .04, y + .082, .81 * anteil, .008, z.fertig and GRUEN or GELB)
     y = y + .117
   end
-  y = absatz("Alle drei geschafft: " .. W.geld(D.ZIEL_BONUS) .. " extra. Morgen im Spiel gibt es neue.", RAND, y + .004, .021, GRAU, .88)
+  y = absatz(U("Alle drei geschafft: %s extra. Morgen im Spiel gibt es neue.", W.geld(D.ZIEL_BONUS)), RAND, y + .004, .021, GRAU, .88)
   return {knopf("Zurück", hoch)}, y + .012
 end
 local function seite_bewerten(y)
   local z = G.offen
   if not z then return {knopf("Zurück", hoch)}, titel("Schon bewertet", y) end
-  y = titel(z.n .. " bewerten", y)
+  y = titel(U("%s bewerten", z.n), y)
   y = absatz(z.aerger and "Es gab Ärger. Gibst du ein oder zwei Sterne, schickt Flitz dir seltener solche Fahrgäste." or
     "Die Fahrt war friedlich. Wer grundlos schlecht bewertet, bekommt es zurück.", RAND, y, .021, GRAU, .88) + .012
   local k = {}
   for _, n in ipairs({5, 4, 3, 2, 1}) do
-    k[#k + 1] = knopf(n .. (n == 1 and " Stern" or " Sterne"), function() sag(G.bewerte(n)) hoch() end, nil, n >= 4 and GRUEN or n <= 2 and ROT or nil)
+    k[#k + 1] = knopf(W.zahl_sterne(n), function() sag(G.bewerte(n)) hoch() end, nil, n >= 4 and GRUEN or n <= 2 and ROT or nil)
   end
-  k[#k + 1] = knopf("Sperren", function() G.sperre({n = z.n, m = z.m}) sag(z.n .. " kann dich nicht mehr bestellen.") hoch() end, "Kann dich nie wieder bestellen", ROT)
+  k[#k + 1] = knopf("Sperren", function() G.sperre({n = z.n, m = z.m}) sag(U("%s kann dich nicht mehr bestellen.", z.n)) hoch() end, "Kann dich nie wieder bestellen", ROT)
   return k, y
 end
 local function seite_beschwerde(y)
   local b = K.s.beschwerde
   if not b then return {knopf("Zurück", hoch)}, titel("Beschwerde erledigt", y) end
-  y = titel("Beschwerde von " .. b.n, y)
-  y = absatz("Vorwurf: " .. D.VERGEHEN[b.k].name .. ". " .. (b.video and "Deine Dashcam hat alles aufgenommen. Das Video zeigt aber auch, wenn es stimmt." or
+  y = titel(U("Beschwerde von %s", b.n), y)
+  y = absatz(U("Vorwurf: %s.", D.VERGEHEN[b.k].name) .. " " .. U(b.video and "Deine Dashcam hat alles aufgenommen. Das Video zeigt aber auch, wenn es stimmt." or
     "Ohne Dashcam steht Aussage gegen Aussage."), RAND, y, .021, GRAU, .88)
-  y = zeile("Antworte innerhalb von", b.rest + 1 .. (b.rest == 0 and " Fahrt" or " Fahrten"), y + .006) + .008
+  y = zeile("Antworte innerhalb von", W.zahl_fahrten(b.rest + 1), y + .006) + .008
   return {knopf(b.video and "Video einreichen" or "Widersprechen", function() sag(X.widersprechen()) hoch() end, b.video and "War es wahr, kostet es doppelt" or "Klappt selten", GRUEN),
-    knopf("Strafe zahlen", function() sag(X.akzeptieren()) hoch() end, W.geld(D.BESCHWERDE.strafe) .. " und zwei Sterne")}, y
+    knopf("Strafe zahlen", function() sag(X.akzeptieren()) hoch() end, U("%s und zwei Sterne", W.geld(D.BESCHWERDE.strafe)))}, y
 end
 local function seite_fund(s)
   return function(y)
     y = titel("Fundsache", y)
-    y = absatz(s.n .. " hat " .. s.was .. " bei dir vergessen und wartet bei " .. s.ort .. ".", RAND, y, .021, TINTE, .88)
-    y = zeile("Zeit noch", s.rest + 1 .. (s.rest == 0 and " Fahrt" or " Fahrten"), y + .006) + .008
+    y = absatz(U("%s hat %s bei dir vergessen und wartet bei %s.", s.n, s.was, s.ort), RAND, y, .021, TINTE, .88)
+    y = zeile("Zeit noch", W.zahl_fahrten(s.rest + 1), y + .006) + .008
     return {knopf("Zurückbringen", function()
       if F.f or F.angebot or L.l then return sag("Bring erst zu Ende, was gerade läuft.") end
       L.bring_zurueck(s)
       H.stapel = {}
       H.fokus = 1
-    end, W.geld(s.lohn) .. " Finderlohn und fünf Sterne", GRUEN),
-      knopf("Behalten", function() sag(X.behalten(s)) hoch() end, W.geld(s.wert) .. ", kann aber auffliegen", ROT)}, y
+    end, U("%s Finderlohn und fünf Sterne", W.geld(s.lohn)), GRUEN),
+      knopf("Behalten", function() sag(X.behalten(s)) hoch() end, U("%s, kann aber auffliegen", W.geld(s.wert)), ROT)}, y
   end
 end
 local function seite_leute(name, liste, leer, wie, fn)
@@ -145,7 +148,7 @@ local function seite_leute(name, liste, leer, wie, fn)
     for i, g in ipairs(liste()) do
       k[i] = knopf(g.n, function()
         if H.sicher == i then H.sicher = nil fn(g) else H.sicher = i end
-      end, H.sicher == i and "Noch mal drücken zum " .. wie or g.fahrten and g.fahrten .. (g.fahrten == 1 and " Fahrt" or " Fahrten") .. " mit dir" or "Gesperrt")
+      end, H.sicher == i and wie or g.fahrten and U("%s mit dir", W.zahl_fahrten(g.fahrten)) or "Gesperrt")
     end
     if #k == 0 then
       y = absatz(leer, RAND, y, .021, GRAU, .88) + .012
@@ -154,8 +157,8 @@ local function seite_leute(name, liste, leer, wie, fn)
     return k, y
   end
 end
-local seite_gaeste = seite_leute("Stammgäste", function() return K.s.gaeste end, "Noch keine. Wer dir fünf Sterne gibt, bestellt dich vielleicht wieder.", "Sperren", G.sperre)
-local seite_gesperrt = seite_leute("Gesperrte Fahrgäste", function() return K.s.gesperrt end, "Du hast niemanden gesperrt.", "Entsperren", G.entsperre)
+local seite_gaeste = seite_leute("Stammgäste", function() return K.s.gaeste end, "Noch keine. Wer dir fünf Sterne gibt, bestellt dich vielleicht wieder.", "Noch mal drücken zum Sperren", G.sperre)
+local seite_gesperrt = seite_leute("Gesperrte Fahrgäste", function() return K.s.gesperrt end, "Du hast niemanden gesperrt.", "Noch mal drücken zum Entsperren", G.entsperre)
 
 local function seite_fahrer(a)
   return function(y)
@@ -166,15 +169,15 @@ local function seite_fahrer(a)
     y = y + .036
     y = zeile("Auto", a.name, y)
     y = zeile("Stand", V.zustand(a), y, (V.bedarf(a)) and ROT or GRUEN)
-    y = zeile("Lohn", f.anteil .. " % der Einnahmen", y)
+    y = zeile("Lohn", U("%d %% der Einnahmen", f.anteil), y)
     y = zeile("Fahrten", tostring(f.fahrten), y)
     y = zeile("Hat dir gebracht", W.geld(f.brachte), y, GRUEN)
-    y = zeile("Untersuchung", a.hu > 0 and "noch " .. a.hu .. " Fahrten" or "fällig", y) + .010
+    y = zeile("Untersuchung", a.hu > 0 and U("noch %s", W.zahl_fahrten(a.hu)) or "fällig", y) + .010
     local k = {}
     local was, preis, danach = V.bedarf(a)
     if was then
       k[1] = knopf(was, function()
-        K.zahle(preis, was:gsub(" bezahlen", "") .. " " .. a.name, function(ok, warum)
+        K.zahle(preis, {was:gsub(" bezahlen", "") .. " %s", a.name}, function(ok, warum)
           if ok then danach() K.speichern() end
           meldung(ok, warum)
         end)
@@ -196,8 +199,8 @@ local function seite_flotte(y)
     if a.fahrer then k[#k + 1] = knopf(a.fahrer.n .. ", " .. a.name, tief(seite_fahrer(a)), V.zustand(a), V.bedarf(a) and ROT or nil) end
   end
   for _, b in ipairs(V.bewerber()) do
-    k[#k + 1] = knopf(b.n .. " einstellen", function() V.einstellen(b, antwort) end,
-      ("Können %d von 5, %d %% Lohn, %s Handgeld"):format(b.k, b.anteil, W.geld(b.handgeld)), GRUEN)
+    k[#k + 1] = knopf(U("%s einstellen", b.n), function() V.einstellen(b, antwort) end,
+      U("Können %d von 5, %d %% Lohn, %s Handgeld", b.k, b.anteil, W.geld(b.handgeld)), GRUEN)
   end
   if #k == 0 then k[1] = knopf("Zurück", hoch) end
   return k, y
@@ -206,9 +209,9 @@ end
 local function seite_termin(z)
   return function(y)
     y = titel("Vorbestellung", y)
-    y = absatz(z.n .. " wartet bei " .. z.ort .. " und will nach " .. z.ziel .. ".", RAND, y, .021, TINTE, .88) + .006
-    y = zeile("Abholung", E.uhrzeit(z.um) .. " Uhr", y)
-    y = zeile("Jetzt ist es", E.uhrzeit(S.uhr()) .. " Uhr", y)
+    y = absatz(U("%s wartet bei %s und will nach %s.", z.n, z.ort, z.ziel), RAND, y, .021, TINTE, .88) + .006
+    y = zeile("Abholung", U("%s Uhr", E.uhrzeit(z.um)), y)
+    y = zeile("Jetzt ist es", U("%s Uhr", E.uhrzeit(S.uhr())), y)
     y = zeile("Preis", W.geld(z.preis), y)
     y = zeile("Pünktlich dazu", W.geld(D.TERMIN.bonus), y, GRUEN) + .010
     local k = {}
@@ -239,18 +242,18 @@ local function vor_ort(k, nur_tanken)
     k[#k + 1] = knopf(E.strom(e) and "Aufladen" or "Volltanken", function()
       if S.tempo(auto) > 1.2 then return sag("Halt erst an.") end
       E.tanken(e, function(ok, t) sag(t) if ok then F.getankt() end end)
-    end, W.geld(E.tankpreis(e)) .. (F.f and F.f.phase == "unterwegs" and ", nervt den Fahrgast" or ""), GRUEN)
+    end, F.f and F.f.phase == "unterwegs" and U("%s, nervt den Fahrgast", W.geld(E.tankpreis(e))) or W.geld(E.tankpreis(e)), GRUEN)
   end
   if nur_tanken then return k end
   if e and E.nah.werkstatt then
     for _, teil in ipairs({"reifen", "bremsen"}) do
       if (e[teil] or 100) < 90 then
         k[#k + 1] = knopf(teil == "reifen" and "Neue Reifen" or "Neue Bremsen", function() E.reparieren(e, teil, antwort) end,
-          ("%s, jetzt %d %%"):format(W.geld(D.WERKSTATT[teil]), e[teil] // 1), GRUEN)
+          U("%s, jetzt %d %%", W.geld(D.WERKSTATT[teil]), e[teil] // 1), GRUEN)
       end
     end
   end
-  if E.nah.kaffee then k[#k + 1] = knopf("Kaffee trinken", function() E.kaffee(antwort) end, W.geld(D.MUEDE.kaffee_preis) .. ", macht wacher", GRUEN) end
+  if E.nah.kaffee then k[#k + 1] = knopf("Kaffee trinken", function() E.kaffee(antwort) end, U("%s, macht wacher", W.geld(D.MUEDE.kaffee_preis)), GRUEN) end
   return k
 end
 
@@ -258,12 +261,12 @@ end
 local function offenes(k)
   vor_ort(k)
   for _, z in ipairs(K.s.termine) do
-    k[#k + 1] = knopf("Termin mit " .. z.n, tief(seite_termin(z)), E.termin_reif(z) and "Jetzt starten, Abholung " .. E.uhrzeit(z.um) or "Um " .. E.uhrzeit(z.um) .. " Uhr", E.termin_reif(z) and GRUEN or nil)
+    k[#k + 1] = knopf(U("Termin mit %s", z.n), tief(seite_termin(z)), E.termin_reif(z) and U("Jetzt starten, Abholung %s", E.uhrzeit(z.um)) or U("Um %s Uhr", E.uhrzeit(z.um)), E.termin_reif(z) and GRUEN or nil)
   end
-  if K.s.beschwerde then k[#k + 1] = knopf("Beschwerde von " .. K.s.beschwerde.n, tief(seite_beschwerde), "Wartet auf deine Antwort", ROT) end
-  if G.offen then k[#k + 1] = knopf(G.offen.n .. " bewerten", tief(seite_bewerten), "Deine letzte Fahrt") end
-  for _, s in ipairs(K.s.funde) do k[#k + 1] = knopf("Fundsache von " .. s.n, tief(seite_fund(s)), s.was:gsub("^%l", string.upper)) end
-  k[#k + 1] = knopf("Tagesziele", tief(seite_ziele), T.geschafft() .. " von 3 geschafft")
+  if K.s.beschwerde then k[#k + 1] = knopf(U("Beschwerde von %s", K.s.beschwerde.n), tief(seite_beschwerde), "Wartet auf deine Antwort", ROT) end
+  if G.offen then k[#k + 1] = knopf(U("%s bewerten", G.offen.n), tief(seite_bewerten), "Deine letzte Fahrt") end
+  for _, s in ipairs(K.s.funde) do k[#k + 1] = knopf(U("Fundsache von %s", s.n), tief(seite_fund(s)), (U(s.was):gsub("^%l", string.upper))) end
+  k[#k + 1] = knopf("Tagesziele", tief(seite_ziele), U("%d von 3 geschafft", T.geschafft()))
   if K.s.schein then
     local essen = K.s.modus == "essen"
     k[#k + 1] = knopf(essen and "Wieder Fahrgäste fahren" or "Essen ausliefern", function()
@@ -282,7 +285,7 @@ local function seite_fahrten(y)
   if p then
     y = titel("Polizeikontrolle", y)
     if p.frage then
-      y = absatz("Vorwurf: " .. p.frage.text .. ".", RAND, y, .022, TINTE, .88) + .012
+      y = absatz(U("Vorwurf: %s.", p.frage.text), RAND, y, .022, TINTE, .88) + .012
       local k = {}
       local info = {"Normale Strafe", "Klappt manchmal, sonst wird es teurer", "Entlastet dich nur, wenn du recht hast"}
       for i, t in ipairs(p.frage.optionen) do k[i] = knopf(t, function() A.waehle(i) end, info[i]) end
@@ -298,12 +301,12 @@ local function seite_fahrten(y)
     text(a.name, RAND + .04, y + .016, .028, TINTE)
     stern(.79, y + .031, .012, GELB)
     text(W.sterne(a.sterne), 1 - RAND - .04, y + .018, .024, TINTE, 2)
-    text(kuerze("Von " .. a.startname, .021, .8), RAND + .04, y + .062, .021, GRAU)
-    text(kuerze("Nach " .. a.zielname .. ", " .. a.viertel, .021, .8), RAND + .04, y + .092, .021, GRAU)
-    text(W.strecke(a.meter) .. ", Abholung in " .. W.strecke(a.anfahrt), RAND + .04, y + .122, .021, GRAU)
+    text(kuerze(U("Von %s", a.startname), .021, .8), RAND + .04, y + .062, .021, GRAU)
+    text(kuerze(U("Nach %s, %s", a.zielname, a.viertel), .021, .8), RAND + .04, y + .092, .021, GRAU)
+    text(U("%s, Abholung in %s", W.strecke(a.meter), W.strecke(a.anfahrt)), RAND + .04, y + .122, .021, GRAU)
     if a.zusatz then text(kuerze(a.zusatz, .021, .8), RAND + .04, y + .152, .021, GRUEN) y = y + tiefer end
     text(W.geld(a.summe or a.preis), RAND + .04, y + .165, .042, TINTE)
-    if a.aufschlag > 1 then text(W.sterne(a.aufschlag) .. "-facher Tarif", 1 - RAND - .04, y + .178, .021, GRUEN, 2) end
+    if a.aufschlag > 1 then text(U("%s-facher Tarif", W.sterne(a.aufschlag)), 1 - RAND - .04, y + .178, .021, GRUEN, 2) end
     y = y + .25
     rect(RAND, y, .89 * W.grenze((a.bis - S.zeit()) / (D.ANGEBOT_S * 1000), 0, 1), .006, GELB)
     return {knopf("Annehmen", F.annehmen, nil, GRUEN), knopf("Ablehnen", F.ablehnen)}, y + .024
@@ -330,7 +333,7 @@ local function seite_fahrten(y)
     text(kuerze(f.zielname .. ", " .. f.viertel, .021, .8), RAND + .04, y + .122, .021, GRAU)
     if f.mit then
       y = y + .036
-      text(kuerze("Dazu: " .. f.mit.name .. " nach " .. f.mit.zielname, .021, .88), RAND, y + .142, .021, GRAU)
+      text(kuerze(U("Dazu: %s nach %s", f.mit.name, f.mit.zielname), .021, .88), RAND, y + .142, .021, GRAU)
     end
     if f.laune then
       y = y + .036
@@ -346,10 +349,10 @@ local function seite_fahrten(y)
       k[1] = knopf("Fahrt absagen", F.abbrechen, "Gibt zwei Sterne")
     elseif f.phase == "unterwegs" or f.phase == "weigert" then
       if f.karte and not f.aerger then  -- eine Frage des Fahrgasts
-        y = absatz(f.karte.titel .. ". " .. f.karte.text, RAND, y + .18, .021, TINTE, .88) - .175
+        y = absatz(U(f.karte.titel) .. ". " .. U(f.karte.text), RAND, y + .18, .021, TINTE, .88) - .175
         for i, t in ipairs(f.karte.optionen) do k[i] = knopf(t, function() A.waehle(i) end, nil, i == 1 and GRUEN or nil) end
       end
-      if f.phase == "unterwegs" and K.s.snacks > 0 and not f.snack then k[#k + 1] = knopf("Snack anbieten", F.snack, "Noch " .. K.s.snacks) end
+      if f.phase == "unterwegs" and K.s.snacks > 0 and not f.snack then k[#k + 1] = knopf("Snack anbieten", F.snack, U("Noch %d", K.s.snacks)) end
       if f.phase == "unterwegs" and not f.storniert then k[#k + 1] = knopf("Hier rauslassen", F.hier) end
       vor_ort(k, true)
       if f.aerger then k[#k + 1] = knopf("Zureden", function() if f.karte then A.weg(f.karte) f.karte = nil end F.zureden() end) end
@@ -365,16 +368,16 @@ local function seite_fahrten(y)
   text(n > .75 and "Sehr hoch" or n > .55 and "Hoch" or n > .4 and "Normal" or "Gering", 1 - RAND - .04, y + .016, .021, TINTE, 2)
   rect(RAND + .04, y + .055, .81, .012, LINIE)
   rect(RAND + .04, y + .055, .81 * n, .012, GELB)
-  text(auf > 1 and "Fahrpreise gerade " .. W.sterne(auf) .. "-fach" or "Fahrpreise ohne Aufschlag", RAND + .04, y + .080, .021, GRAU)
+  text(auf > 1 and U("Fahrpreise gerade %s-fach", W.sterne(auf)) or "Fahrpreise ohne Aufschlag", RAND + .04, y + .080, .021, GRAU)
   y = y + .145
   local heute = K.s.tag.datum == S.datum() and K.s.tag or {umsatz = 0, fahrten = 0}
   y = zeile("Heute verdient", W.geld(heute.umsatz), y)
   y = zeile("Fahrten heute", tostring(heute.fahrten), y)
   local l = F.letzte
   if l then
-    y = zeile("Letzte Fahrt mit " .. l.name, l.sterne and W.sterne(l.sterne):sub(1, 1) .. (l.sterne == 1 and " Stern" or " Sterne") or "Keine Wertung", y)
+    y = zeile(U("Letzte Fahrt mit %s", l.name), l.sterne and W.zahl_sterne(l.sterne) or "Keine Wertung", y)
     if l.maengel ~= "" then
-      text(kuerze("Abzug: " .. l.maengel, .020, .88), RAND, y, .020, ROT)
+      text(kuerze(U("Abzug: %s", l.maengel), .020, .88), RAND, y, .020, ROT)
       y = y + .034
     end
   end
@@ -389,7 +392,7 @@ local function seite_fahrten(y)
     if S.auto() and not K.gesperrt(S.auto()) or not K.s.schein then k[1] = knopf("Zur Anmeldung", function() H.tab, H.fokus = 2, 1 end, nil, GRUEN) end
     return offenes(k), y
   end
-  local kosten = K.s.versichert ~= S.datum() and "Tagesversicherung " .. W.geld(D.GEBUEHR.versicherung) or nil
+  local kosten = K.s.versichert ~= S.datum() and U("Tagesversicherung %s", W.geld(D.GEBUEHR.versicherung)) or nil
   return offenes({knopf("Online gehen", F.geh_online, kosten, GRUEN)}), y + .012
 end
 
@@ -402,10 +405,10 @@ local function seite_auto(y)
   if auto then
     local _, name, klasse = S.modell(auto)
     text(kuerze(name, .028, .8), RAND + .04, y + .014, .028, TINTE)
-    text("Kennzeichen " .. (S.kennzeichen(auto) or "noch keins"), RAND + .04, y + .062, .021, GRAU)
-    text(("Zustand %d %%"):format(S.zustand(auto) * 100 // 1), RAND + .04, y + .092, .021, GRAU)
+    text(U("Kennzeichen %s", S.kennzeichen(auto) or "noch keins"), RAND + .04, y + .062, .021, GRAU)
+    text(U("Zustand %d %%", S.zustand(auto) * 100 // 1), RAND + .04, y + .092, .021, GRAU)
     if e then
-      text(D.KLASSEN[e.klasse].name .. (e.dreckig and ", innen dreckig" or ", innen sauber"), RAND + .04, y + .122, .021, e.dreckig and ROT or GRUEN)
+      text(U(e.dreckig and "%s, innen dreckig" or "%s, innen sauber", D.KLASSEN[e.klasse].name), RAND + .04, y + .122, .021, e.dreckig and ROT or GRUEN)
     else
       text(klasse == "nein" and "Nicht zulassbar" or K.gesperrt(auto) and "Von Flitz gesperrt" or "Nicht angemeldet", RAND + .04, y + .122, .021, ROT)
     end
@@ -422,20 +425,20 @@ local function seite_auto(y)
     vor_ort(k)
     local frei = not (F.f or L.l)
     if frei and not E.nah.tanken and (e.tank or 100) < 60 then
-      k[#k + 1] = knopf(E.strom(e) and "Zur nächsten Ladestation" or "Zur nächsten Tankstelle", function() local d = E.weg_zu(O.tanken) sag(d and "Auf der Karte markiert, " .. d .. ".") end)
+      k[#k + 1] = knopf(E.strom(e) and "Zur nächsten Ladestation" or "Zur nächsten Tankstelle", function() local d = E.weg_zu(O.tanken) sag(d and U("Auf der Karte markiert, %s.", d)) end)
     end
     if frei and not E.nah.werkstatt and math.min(e.reifen or 100, e.bremsen or 100) < 60 then
-      k[#k + 1] = knopf("Zur nächsten Werkstatt", function() local d = E.weg_zu(O.werkstatt) sag(d and "Auf der Karte markiert, " .. d .. ".") end)
+      k[#k + 1] = knopf("Zur nächsten Werkstatt", function() local d = E.weg_zu(O.werkstatt) sag(d and U("Auf der Karte markiert, %s.", d)) end)
     end
   end
-  text("Angemeldet: " .. #K.s.autos .. " von " .. D.MAX_AUTOS, RAND, y, .021, GRAU)
+  text(U("Angemeldet: %d von %d", #K.s.autos, D.MAX_AUTOS), RAND, y, .021, GRAU)
   y = y + .036
   if Z.arbeitet then
     text("Dein Antrag wird bearbeitet ...", RAND, y, .021, GRUEN)
     y = y + .036
   end
   for _, o in ipairs(Z.angebot(auto)) do
-    k[#k + 1] = knopf(o.t, o.fn, "Kostet " .. W.geld(o.preis), GRUEN)
+    k[#k + 1] = knopf(o.t, o.fn, U("Kostet %s", W.geld(o.preis)), GRUEN)
   end
   if e and e.dreckig then
     local preis = D.GEBUEHR.innenreinigung // (K.s.extras.bezuege and 2 or 1)
@@ -447,7 +450,7 @@ local function seite_auto(y)
     local n = V.zahl()
     local rot = false
     for _, a in ipairs(K.s.autos) do if a.fahrer and V.bedarf(a) then rot = true end end
-    k[#k + 1] = knopf("Flotte", tief(seite_flotte), rot and "Ein Auto steht" or n == 0 and "Lass andere für dich fahren" or n .. " Fahrer unterwegs", rot and ROT or nil)
+    k[#k + 1] = knopf("Flotte", tief(seite_flotte), rot and "Ein Auto steht" or n == 0 and "Lass andere für dich fahren" or U("%d Fahrer unterwegs", n), rot and ROT or nil)
   end
   for i, a in ipairs(K.s.autos) do
     k[#k + 1] = knopf((a.name or "Auto") .. " " .. (a.schild or ""), function()
@@ -459,7 +462,7 @@ local function seite_auto(y)
       else
         H.sicher = i
       end
-    end, H.sicher == i and "Noch mal drücken zum Abmelden" or a.fahrer and "Fährt gerade " .. a.fahrer.n or a.hu > 0 and "Untersuchung noch " .. a.hu .. " Fahrten" or "Untersuchung fällig")
+    end, H.sicher == i and "Noch mal drücken zum Abmelden" or a.fahrer and U("Fährt gerade %s", a.fahrer.n) or a.hu > 0 and U("Untersuchung noch %s", W.zahl_fahrten(a.hu)) or "Untersuchung fällig")
   end
   return k, y
 end
@@ -468,7 +471,7 @@ local function seite_extras(y)
   y = titel("Ausstattung", y)
   local k = {}
   for _, x in ipairs(D.EXTRAS) do
-    local hat = x.stueck and K.s.snacks > 0 and "Noch " .. K.s.snacks or K.s.extras[x.id] and "Eingebaut"
+    local hat = x.stueck and K.s.snacks > 0 and U("Noch %d", K.s.snacks) or K.s.extras[x.id] and "Eingebaut"
     k[#k + 1] = knopf(x.name, function()
       if K.s.extras[x.id] then return end
       K.zahle(x.preis, x.name, function(ok, warum)
@@ -492,7 +495,7 @@ local function seite_geld(y)
   if K.bar then y = zeile("Bargeld in der Tasche", W.geld(K.bar * 100), y) end
   y = zeile("Insgesamt verdient", W.geld(K.s.verdient), y)
   y = zeile("Gebühren und Ausgaben", W.geld(K.s.ausgaben), y)
-  if K.s.woche.start then y = zeile("Nächste Steuer in", math.max(0, K.s.woche.start + D.STEUER.tage - S.tag()) .. " Tagen", y) end
+  if K.s.woche.start then y = zeile("Nächste Steuer in", U("%d Tagen", math.max(0, K.s.woche.start + D.STEUER.tage - S.tag())), y) end
   y = y + .014
   text("Letzte Buchungen", RAND, y, .024, TINTE)
   y = y + .040
@@ -503,11 +506,27 @@ local function seite_geld(y)
   end
   return {knopf("Bar auszahlen", function()
     K.auszahlen(function(ok, was)
-      if ok then S.hinweis(W.geld(was * 100) .. " sind jetzt in deiner Geldbörse.", "Flitz") else meldung(false, was) end
+      if ok then S.hinweis(U("%s sind jetzt in deiner Geldbörse.", W.geld(was * 100)), "Flitz") else meldung(false, was) end
     end)
   end)}, math.max(y + .014, .70)
 end
 
+-- Die Sprache: wie das Spiel oder fest. Die Namen der Sprachen stehen immer in ihrer eigenen Sprache
+local function seite_einstellungen(y)
+  y = titel("Einstellungen", y)
+  text("Sprache der App", RAND, y, .024, TINTE)
+  y = absatz("Gilt für die App, alle Meldungen und was die Leute sagen.", RAND, y + .040, .021, GRAU, .88) + .012
+  local k = {}
+  for i, w in ipairs({{"auto", "Wie das Spiel"}, {"de", "Deutsch"}, {"en", "English"}}) do
+    local an = U.wahl == w[1]
+    k[i] = knopf(w[2], function()
+      U.setze(w[1])
+      K.s.sprache = U.wahl
+      K.speichern()
+    end, an and "Ausgewählt" or w[1] == "auto" and U("Gerade %s", U.spiel == "en" and "English" or "Deutsch") or nil, an and GRUEN or nil)
+  end
+  return k, y
+end
 local function seite_profil(y)
   local schnitt = K.schnitt()
   local rang, nr = K.rang()
@@ -518,28 +537,28 @@ local function seite_profil(y)
   y = zeile("Rang", rang.name, y)
   y = zeile("Flitz behält", ("%d %%"):format(math.floor(rang.provision * 100 + .5)), y)
   y = zeile("Fahrten", tostring(K.s.fahrten), y)
-  y = zeile("Punkte", K.s.punkte .. " von " .. D.PUNKTE.max .. (K.s.sperre > 0 and ", Schein gesperrt" or ""), y, K.s.punkte >= D.PUNKTE.max - 2 and ROT or nil)
+  y = zeile("Punkte", U(K.s.sperre > 0 and "%d von %d, Schein gesperrt" or "%d von %d", K.s.punkte, D.PUNKTE.max), y, K.s.punkte >= D.PUNKTE.max - 2 and ROT or nil)
   y = zeile("Müdigkeit", ("%d %%"):format(K.s.muede // 1), y, K.s.muede >= D.MUEDE.warnung and ROT or nil)
   local naechster = D.RAENGE[nr + 1]
   if naechster then
-    y = absatz(("%s ab %d Fahrten und %s Sternen. Dann behält Flitz nur noch %d %%."):format(naechster.name, naechster.fahrten, W.sterne(naechster.schnitt),
+    y = absatz(U("%s ab %d Fahrten und %s Sternen. Dann behält Flitz nur noch %d %%.", naechster.name, naechster.fahrten, W.sterne(naechster.schnitt),
       math.floor(naechster.provision * 100 + .5)), RAND, y, .020, GRAU, .88)
   end
   if schnitt < D.SCHLECHT then
     y = absatz("Unter 3 Sternen bekommst du nur schwierige Fahrgäste. Unter 2 wirft Flitz dich mit diesem Auto raus.", RAND, y + .006, .020, ROT, .88)
   end
   y = y + .014
-  text("Das sagen deine Fahrgäste", RAND, y, .024, TINTE)
+  if y <= .535 then text("Das sagen deine Fahrgäste", RAND, y, .024, TINTE) end  -- sonst ist kein Platz für eine Bewertung
   y = y + .040
-  if #K.s.bewertungen == 0 then absatz("Noch keine Bewertungen. Du fängst mit " .. W.sterne(K.s.start) .. " an.", RAND, y, .021, GRAU, .88) end
+  if #K.s.bewertungen == 0 then absatz(U("Noch keine Bewertungen. Du fängst mit %s an.", W.sterne(K.s.start)), RAND, y, .021, GRAU, .88) end
   for _, b in ipairs(K.s.bewertungen) do
-    if y > .64 then break end
+    if y > .575 then break end
     sterne(RAND + .02, y + .010, b.s, .008)
     text(b.n, .30, y - .001, .021, TINTE)
     text(kuerze(b.t, .020, .88), RAND, y + .026, .020, GRAU)
     y = y + .062
   end
-  return {knopf("Stammgäste", tief(seite_gaeste), tostring(#K.s.gaeste)), knopf("Gesperrte Fahrgäste", tief(seite_gesperrt), tostring(#K.s.gesperrt)), knopf("Bekannte Blitzer", tief(seite_blitzer), tostring(#K.s.blitzer))}, math.max(y, .70)
+  return {knopf("Einstellungen", tief(seite_einstellungen), U("Sprache: %s", U.en and "English" or "Deutsch")), knopf("Stammgäste", tief(seite_gaeste), tostring(#K.s.gaeste)), knopf("Gesperrte Fahrgäste", tief(seite_gesperrt), tostring(#K.s.gesperrt)), knopf("Bekannte Blitzer", tief(seite_blitzer), tostring(#K.s.blitzer))}, math.max(y, .638)
 end
 
 local SEITEN = {{"Fahrten", seite_fahrten}, {"Auto", seite_auto}, {"Extras", seite_extras}, {"Geld", seite_geld}, {"Profil", seite_profil}}
@@ -548,8 +567,8 @@ H.knoepfe = {}
 function H.male()
   rect(0, 0, 1, 1, GRUND)
   rect(0, 0, 1, .115, GELB)
-  if H.logo then vh.draw.image(H.logo, ox + RAND * bw, oy + .043 * bh, .11 * bw, .055 * bh) end
-  text("Flitz", H.logo and RAND + .14 or RAND, .050, .044, TINTE)
+  -- Auto und Name sind ein Bild, 5,19-mal so breit wie hoch (das Handy ist doppelt so hoch wie breit)
+  if H.logo then vh.draw.image(H.logo, ox + RAND * bw, oy + .050 * bh, .52 * bw, .0501 * bh) else text("Flitz", RAND, .050, .044, TINTE) end
   text(W.sterne(K.schnitt()), 1 - RAND, .060, .028, TINTE, 2)
   stern(1 - RAND - breite(W.sterne(K.schnitt()), .028) - .045, .076, .013, TINTE)
   if (F.angebot or C.lauf) and H.tab == 1 and #H.stapel > 0 then H.stapel, H.fokus = {}, 1 end  -- eine Bestellung geht vor
@@ -576,7 +595,7 @@ function H.male()
     y = y + hoch
   end
   local rest = #k - (von + platz - 1)
-  if rest > 0 then text(("Noch %d weiter unten"):format(rest), .5, .902, .018, GRAU, 1) end
+  if rest > 0 then text(U("Noch %d weiter unten", rest), .5, .902, .018, GRAU, 1) end
   rect(0, .925, 1, .075, WEISS)
   rect(0, .925, 1, .002, LINIE)
   for i, s in ipairs(SEITEN) do
@@ -591,7 +610,7 @@ local ebene = {}   -- "handy", "tafel", "name"
 local gemalt = 0
 local function nimm_auf(was, fn)
   local l, warum = vh.layer_begin(ebene[was])
-  if not l then return vh.log("keine Ebene: " .. tostring(warum)) end
+  if not l then return vh.log(U("keine Ebene: %s", tostring(warum))) end
   ebene[was] = l
   fn()
   vh.layer_end()
@@ -680,18 +699,18 @@ local function hole_symbol()
     local da, warum = vh.picture_dictionary("flitz_bilder")
     if da then
       local ok, wieso = vh.ui_picture_swap(SYMBOL, "flitz_bilder", "flitz_symbol")
-      return vh.log(ok and "App-Symbol ist da" or "App-Symbol geht nicht: " .. tostring(wieso))
+      return vh.log(ok and U("App-Symbol ist da") or U("App-Symbol geht nicht: %s", tostring(wieso)))
     end
-    if warum ~= "loading" then return vh.log("App-Symbol fehlt, die Kachel bleibt grau: " .. tostring(warum)) end
+    if warum ~= "loading" then return vh.log(U("App-Symbol fehlt, die Kachel bleibt grau: %s", tostring(warum))) end
     vh.wait(500)
   end
-  vh.log("App-Symbol lädt zu lange, die Kachel bleibt grau")
+  vh.log(U("App-Symbol lädt zu lange, die Kachel bleibt grau"))
 end
 function H.start()
   H.logo = vh.texture("logo.png")
   vh.after(0, hole_symbol)
   H.kachel = vh.phone_app_add(H.APP, SYMBOL)
-  if not H.kachel then vh.log("keine Kachel auf dem Handy, die App geht mit Bild auf") end
+  if not H.kachel then vh.log(U("keine Kachel auf dem Handy, die App geht mit Bild auf")) end
   vh.phone.is_open()
   vh.phone.selected_app()
   nimm_auf("name", function()
@@ -708,7 +727,7 @@ function H.start()
 end
 function H.nachricht(t)
   nimm_auf("handy", H.male)
-  H.sms = vh.phone.text("Flitz", t, {seconds = 8, layer = ebene.handy, picture = SYMBOL})
+  H.sms = vh.phone.text("Flitz", U(t), {seconds = 8, layer = ebene.handy, picture = SYMBOL})
   if H.offen ~= "handy" then vh.phone_app_badge(H.APP, true) end
 end
 
