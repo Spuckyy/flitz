@@ -1,10 +1,18 @@
-# Flitz 0.8.0 (beta)
+# Flitz 0.9.0 (beta)
 
 by nukkye
 
 ![App pages, rendered preview](bilder/1-titel.png)
 
 Flitz turns you into a ride-hailing driver. Everything runs through its own app on the in-game phone. The app, all messages and everything passengers say come in English and German. Flitz follows the game's language. You can also pick one yourself in the app: Profile > Settings.
+
+## What's new in 0.9.0
+- **Rental cars** from $40 per in-game day you drive: small, XL or luxury. No registration needed, damage is paid on return.
+- **Flitz Black:** luxury rides at double fare. Needs a clean luxury car, 4.7 stars and 10 rides. Every mistake counts twice.
+- **Risky rides:** a passenger on the run or a suspicious package. Big money, maybe police. Accept, decline or report them. Can be turned off under Profile > Settings.
+- **Small talk:** passengers ask you things. Your answer changes stars and tips and can prevent trouble. Silence costs nothing.
+
+![New in 0.9, rendered preview](bilder/7-neu.png)
 
 ## What's new in 0.8.0
 - **Your own driver account.** You start with $500, enough for licence, registration and the first insurance. Your private money no longer pays for anything in Flitz.

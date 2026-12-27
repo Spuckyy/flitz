@@ -2,7 +2,7 @@
 math.randomseed(vh.ticks())
 local S, K, A, F = require("spiel"), require("konto"), require("karte"), require("fahrt")
 local H, V, E, C, U = require("handy"), require("flotte"), require("alltag"), require("streife"), require("sprache")
-local M, L, Y = require("markt"), require("liefern"), require("tacho")
+local M, L, Y, J = require("markt"), require("liefern"), require("tacho"), require("miete")
 
 U.pruefe()
 
@@ -31,12 +31,15 @@ vh.every(2000, function()
   V.tick()
   S.miss("Alltag", E.tick, F.online)
   S.miss("Markt", M.tick, F.online, F.f ~= nil or L.l ~= nil)
+  S.miss("Mietwagen", J.tick, F.online)
 end)
 vh.after(3000, K.frag_geld)
 -- Die Modelle der Fahrgäste schon jetzt nachschlagen, eins nach dem anderen, damit später nichts ruckelt
 vh.after(5000, function()
   local D = require("daten")
   for _, t in ipairs(D.REIHE) do for _, m in ipairs(D.TYPEN[t].modelle) do S.modellnummer(m[1]) vh.wait(120) end end
+  for _, a in ipairs(D.MIETE.arten) do for _, n in ipairs(a.modelle) do S.modellnummer(n) vh.wait(120) end end
+  for n in pairs(D.BLACK.modelle) do S.modellnummer(n) vh.wait(120) end
   for _, m in ipairs({D.STREIFE.auto, D.STREIFE.beamte[1], D.STREIFE.beamte[2]}) do S.modellnummer(m) vh.wait(120) end
   C.aufwaermen()
 end)
@@ -53,6 +56,7 @@ vh.on("mission_started", function() F.stopp("Eine Mission läuft. Flitz macht Pa
 
 vh.on_unload(function()
   F.entladen()
+  J.entladen()
   S.aufraeumen(true)
   K.speichern()
 end)

@@ -20,7 +20,7 @@ end
 function V.freies_auto()
   local ich = S.auto()
   local meins = ich and K.eintrag(ich)
-  for _, a in ipairs(K.s.autos) do if not a.fahrer and a ~= meins then return a end end
+  for _, a in ipairs(K.s.autos) do if not a.fahrer and not a.miete and a ~= meins then return a end end
 end
 function V.zahl()
   local n = 0

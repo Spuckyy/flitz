@@ -65,8 +65,31 @@ end
 
 -- ---- Automatisch annehmen ----
 function M.nimmt_an(a)
+  if a.heikel then return false end  -- das entscheidest immer du
   if K.s.annehmen == "alle" then return true end
   return K.s.annehmen == "gute" and (a.essen or (a.summe or a.preis) >= D.AUTOMATIK.ab and a.sterne >= D.AUTOMATIK.sterne)
+end
+
+-- ---- Flitz Black ----
+-- Was dafür nötig ist: Liste aus {Text, erfüllt}. -> Liste, ob alles passt
+function M.black(auto)
+  local e = auto and K.eintrag(auto)
+  local l = {
+    {"Luxusauto", auto ~= nil and e ~= nil and S.modell_in(auto, D.BLACK.modelle)},
+    {"Innen sauber", e ~= nil and not e.dreckig},
+    {U("Zustand ab %d %%", D.BLACK.zustand * 100 // 1), auto ~= nil and S.zustand(auto) >= D.BLACK.zustand},
+    {U("Mindestens %s Sterne", W.sterne(D.BLACK.schnitt)), K.schnitt() >= D.BLACK.schnitt},
+    {U("Mindestens %d Fahrten", D.BLACK.fahrten), K.s.fahrten >= D.BLACK.fahrten},
+  }
+  for _, z in ipairs(l) do if not z[2] then return l, false end end
+  return l, true
+end
+-- Ob die nächste Bestellung etwas Besonderes ist: "vip", "fluechtig", "kurier" oder nil
+function M.besonders(auto)
+  if K.schnitt() < D.SCHLECHT then return end
+  local h = S.stunde()
+  if K.s.heikel and math.random() < ((h >= 21 or h < 5) and D.HEIKEL.nacht or D.HEIKEL.tag) then return S.wahl({"fluechtig", "kurier"}) end
+  if K.s.black and select(2, M.black(auto)) and math.random() < D.BLACK.anteil then return "vip" end
 end
 
 -- Alle zwei Sekunden

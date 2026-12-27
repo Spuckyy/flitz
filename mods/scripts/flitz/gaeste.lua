@@ -21,7 +21,7 @@ function G.waehle()
 end
 local function aufnehmen(wer)
   if finde(K.s.gaeste, wer) or G.ist_gesperrt(wer.n, wer.m) then return false end
-  if wer.typ == "betrueger" or wer.typ == "aggressiv" then return false end
+  if wer.typ == "betrueger" or wer.typ == "aggressiv" or D.TYPEN[wer.typ].faktor then return false end
   table.insert(K.s.gaeste, 1, {n = wer.n, m = wer.m, typ = wer.typ, fahrten = 1, zuletzt = K.s.fahrten})
   while #K.s.gaeste > D.GAST.max do table.remove(K.s.gaeste) end
   return true

@@ -41,7 +41,7 @@ end
 local function anmelden(auto)
   local mangel = Z.mangel(auto)
   if mangel then return S.hinweis(mangel, TITEL) end
-  if #K.s.autos >= D.MAX_AUTOS then return S.hinweis("Mehr als fünf Autos gehen nicht. Melde erst eins ab.", TITEL) end
+  if K.zahl_autos() >= D.MAX_AUTOS then return S.hinweis("Mehr als fünf Autos gehen nicht. Melde erst eins ab.", TITEL) end
   local schluessel, name, klasse = S.modell(auto)
   local schild = S.kennzeichen(auto)
   bearbeite(D.GEBUEHR.anmelden, {"Anmeldung %s", name}, function()

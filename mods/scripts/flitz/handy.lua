@@ -5,7 +5,7 @@ local A, F, Z, P = require("karte"), require("fahrt"), require("amt"), require("
 local G, T, X, L, V = require("gaeste"), require("ziele"), require("faelle"), require("liefern"), require("flotte")
 local C, E, O, U = require("streife"), require("alltag"), require("plaetze"), require("sprache")
 local N, M = require("abo"), require("markt")
-local Y = require("tacho")
+local Y, J = require("tacho"), require("miete")
 local H = {offen = nil, tab = 1, fokus = 1, stapel = {}}  -- stapel: geöffnete Unterseiten, zurück geht eine Ebene hoch
 
 H.APP = vh.joaat("flitz_fahrdienst")
@@ -230,6 +230,38 @@ local function seite_termin(z)
     return k, y
   end
 end
+-- ---- Mietwagen und Flitz Black ----
+local function seite_miete(y)
+  y = titel("Mietwagen", y)
+  local m = K.s.miete
+  if m then
+    local e = J.eintrag()
+    if e then y = zeile("Dein Mietwagen", e.name, y, GRUEN) y = zeile("Kennzeichen", e.schild, y) end
+    y = zeile("Je Spieltag", W.geld(J.art(m.id).preis), y)
+    local s = J.schaden()
+    y = zeile("Schaden bisher", s > 0 and W.geld(s) or "Keiner", y, s > 0 and ROT or GRUEN) + .012
+    return {knopf(J.fehlt() and "Mietwagen holen" or "Herbringen lassen", function() J.bringen(antwort) end, J.fehlt() and "Kostenlos" or W.geld(D.MIETE.bringen), GRUEN),
+      knopf("Zurückgeben", function() J.zurueck(antwort) end, s > 0 and U("Der Schaden kostet %s", W.geld(s)) or "Kostet nichts", ROT)}, y
+  end
+  y = absatz("Ohne Anmeldung und Untersuchung. Die Miete zahlst du nur an Spieltagen, an denen du fährst. Schäden zahlst du bei der Rückgabe.", RAND, y, .021, GRAU, .88) + .008
+  local a = D.MIETE.arten[H.fokus]
+  if a then y = absatz(a.text, RAND, y, .021, TINTE, .88) end
+  local k = {}
+  for i, x in ipairs(D.MIETE.arten) do k[i] = knopf(x.name, function() J.nimm(x.id, antwort) end, U("%s je Spieltag", W.geld(x.preis))) end
+  return k, y + .012
+end
+local function miet_knopf()
+  local e = K.s.miete and J.eintrag()
+  return knopf("Mietwagen", tief(seite_miete), e and (J.fehlt() and "Wartet auf dich" or e.name) or U("Ab %s je Spieltag", W.geld(D.MIETE.arten[1].preis)), e and GRUEN or nil)
+end
+local function seite_black(y)
+  y = titel("Flitz Black", y)
+  y = absatz("Gäste mit Geld: doppelter Preis und mehr Trinkgeld. Dafür zählt jeder Fehler doppelt.", RAND, y, .021, GRAU, .88) + .010
+  local l, passt = M.black(S.auto())
+  for _, z in ipairs(l) do y = zeile(z[1], z[2] and "Passt" or "Fehlt", y, z[2] and GRUEN or ROT) end
+  y = absatz(not K.s.black and "Ausgeschaltet." or passt and "Alles passt. Die Bestellungen kommen von selbst." or "Ein Luxusauto gibt es auch als Mietwagen.", RAND, y + .010, .021, TINTE, .88) + .012
+  return {knopf(K.s.black and "Ausschalten" or "Einschalten", function() K.s.black = not K.s.black K.speichern() end, nil, not K.s.black and GRUEN or nil), miet_knopf()}, y
+end
 -- ---- Abo, Zielrichtung, automatisch annehmen, letzte Tage ----
 local function prozent(v) return U("%d %%", math.floor(v * 100 + .5)) end
 local function seite_abo(y)
@@ -398,7 +430,7 @@ local function seite_fahrten(y)
     return {}, y
   end
   if a then
-    y = titel(a.essen and "Essen ausliefern" or "Neue Fahrt", y)
+    y = titel(a.essen and "Essen ausliefern" or a.heikel and "Heikle Fahrt" or a.typ == "vip" and "Flitz Black" or "Neue Fahrt", y)
     local tiefer = a.zusatz and .030 or 0
     karte(RAND, y, .89, .235 + tiefer, WEISS)
     text(a.name, RAND + .04, y + .016, .028, TINTE)
@@ -412,7 +444,9 @@ local function seite_fahrten(y)
     if a.aufschlag > 1 then text(U("%s-facher Tarif", W.sterne(a.aufschlag)), 1 - RAND - .04, y + .178, .021, GRUEN, 2) end
     y = y + .25
     rect(RAND, y, .89 * W.grenze((a.bis - S.zeit()) / (D.ANGEBOT_S * 1000), 0, 1), .006, GELB)
-    return {knopf("Annehmen", F.annehmen, nil, GRUEN), knopf("Ablehnen", F.ablehnen, not a.essen and K.s.serie > 0 and U("Beendet deine Serie von %s", W.zahl_fahrten(K.s.serie)) or nil)}, y + .024
+    local k = {knopf("Annehmen", F.annehmen, nil, GRUEN), knopf("Ablehnen", F.ablehnen, not a.essen and not a.heikel and K.s.serie > 0 and U("Beendet deine Serie von %s", W.zahl_fahrten(K.s.serie)) or nil)}
+    if a.heikel then k[3] = knopf("Der Polizei melden", F.melden, U("Bringt %s", W.geld(D.HEIKEL.melden))) end
+    return k, y + .024
   end
   local l = L.l
   if l then
@@ -453,14 +487,14 @@ local function seite_fahrten(y)
     elseif f.phase == "unterwegs" or f.phase == "weigert" then
       if f.karte and not f.aerger then  -- eine Frage des Fahrgasts
         y = absatz(U(f.karte.titel) .. ". " .. U(f.karte.text), RAND, y + .18, .021, TINTE, .88) - .175
-        for i, t in ipairs(f.karte.optionen) do k[i] = knopf(t, function() A.waehle(i) end, nil, i == 1 and GRUEN or nil) end
+        for i, t in ipairs(f.karte.optionen) do k[i] = knopf(t, function() A.waehle(i) end, nil, i == 1 and not f.karte.gespraech and GRUEN or nil) end
       end
       if f.phase == "unterwegs" and K.s.snacks > 0 and not f.snack then k[#k + 1] = knopf("Snack anbieten", F.snack, U("Noch %d", K.s.snacks)) end
       if f.phase == "unterwegs" and not f.storniert then k[#k + 1] = knopf("Hier rauslassen", F.hier) end
       vor_ort(k, true)
       if f.aerger then k[#k + 1] = knopf("Zureden", function() if f.karte then A.weg(f.karte) f.karte = nil end F.zureden() end) end
       k[#k + 1] = knopf("Rauswerfen", function() if f.karte then A.weg(f.karte) f.karte = nil end F.rauswerfen() end)
-      k[#k + 1] = knopf("Polizei rufen", F.polizei, not f.aerger and "Ohne Grund kostet das" or nil, ROT)
+      k[#k + 1] = knopf("Polizei rufen", F.polizei, f.heikel and U("Bringt %s Belohnung", W.geld(D.HEIKEL.belohnung)) or not f.aerger and "Ohne Grund kostet das" or nil, ROT)
     end
     return k, y + .185
   end
@@ -498,6 +532,7 @@ local function seite_fahrten(y)
     y = absatz(warum, RAND, y + .008, .021, ROT, .88) + .012
     local k = {}
     if S.auto() and not K.gesperrt(S.auto()) or not K.s.schein then k[1] = knopf("Zur Anmeldung", function() H.tab, H.fokus = 2, 1 end, nil, GRUEN) end
+    if K.s.schein and (not S.auto() or not K.eintrag(S.auto())) then k[#k + 1] = miet_knopf() end
     return offenes(k), y
   end
   local kosten = K.s.versichert ~= S.datum() and not (N.gebucht() and N.gebucht().versicherung and not N.ruht()) and U("Tagesversicherung %s", W.geld(D.GEBUEHR.versicherung)) or nil
@@ -539,7 +574,7 @@ local function seite_auto(y)
       k[#k + 1] = knopf("Zur nächsten Werkstatt", function() local d = E.weg_zu(O.werkstatt) sag(d and U("Auf der Karte markiert, %s.", d)) end)
     end
   end
-  text(U("Angemeldet: %d von %d", #K.s.autos, D.MAX_AUTOS), RAND, y, .021, GRAU)
+  text(U("Angemeldet: %d von %d", K.zahl_autos(), D.MAX_AUTOS), RAND, y, .021, GRAU)
   y = y + .036
   if Z.arbeitet then
     text("Dein Antrag wird bearbeitet ...", RAND, y, .021, GRUEN)
@@ -555,12 +590,14 @@ local function seite_auto(y)
     end, W.geld(preis))
   end
   if K.s.schein then
+    k[#k + 1] = miet_knopf()
+    k[#k + 1] = knopf("Flitz Black", tief(seite_black), not K.s.black and "Aus" or select(2, M.black(auto)) and "Bereit" or "Doppelter Preis für Luxusfahrten")
     local n = V.zahl()
     local rot = false
     for _, a in ipairs(K.s.autos) do if a.fahrer and V.bedarf(a) then rot = true end end
     k[#k + 1] = knopf("Flotte", tief(seite_flotte), rot and "Ein Auto steht" or n == 0 and "Lass andere für dich fahren" or U("%d Fahrer unterwegs", n), rot and ROT or nil)
   end
-  for i, a in ipairs(K.s.autos) do
+  for i, a in ipairs(K.s.autos) do if not a.miete then
     k[#k + 1] = knopf((a.name or "Auto") .. " " .. (a.schild or ""), function()
       if H.sicher == i then
         table.remove(K.s.autos, i)
@@ -571,7 +608,7 @@ local function seite_auto(y)
         H.sicher = i
       end
     end, H.sicher == i and "Noch mal drücken zum Abmelden" or a.fahrer and U("Fährt gerade %s", a.fahrer.n) or a.hu > 0 and U("Untersuchung noch %s", W.zahl_fahrten(a.hu)) or "Untersuchung fällig")
-  end
+  end end
   return k, y
 end
 
@@ -663,6 +700,7 @@ local function seite_einstellungen(y)
     end, an and "Ausgewählt" or w[1] == "auto" and U("Gerade %s", U.spiel == "en" and "English" or "Deutsch") or nil, an and GRUEN or nil)
   end
   k[#k + 1] = knopf("Tempoanzeige", tief(seite_tacho), tacho_wort())
+  k[#k + 1] = knopf("Heikle Fahrten", function() K.s.heikel = not K.s.heikel K.speichern() end, K.s.heikel and "An" or "Aus", K.s.heikel and GRUEN or nil)
   return k, y
 end
 local function seite_profil(y)

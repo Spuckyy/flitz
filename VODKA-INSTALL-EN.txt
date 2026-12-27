@@ -1,4 +1,4 @@
-﻿FLITZ 0.8.0 - INSTALL GUIDE FOR VODKA CONTINUED
+﻿FLITZ 0.9.0 - INSTALL GUIDE FOR VODKA CONTINUED
 Made for VODKA Continued 1.1.2 and ViceHook 0.34.0.
 
 BEFORE YOU START
@@ -44,14 +44,14 @@ If you use mod profiles, enable them in the profile you play with.
 STEP 5: PLAY
 1. Load your save and get into your own car.
 2. Take out the phone and open "Flitz". Page Up opens it without the phone.
-3. Page "Car": get the licence ($150) and register the car ($250). You pay with the $500 starting money in your Flitz account. It must be at least 75 % intact.
+3. Page "Car": get the licence ($150) and register the car ($250). You pay with the $500 starting money in your Flitz account. No suitable car? Rent one on the same page. It must be at least 75 % intact.
 4. Page "Rides": "Go online". The daily insurance costs $25. Orders arrive as messages.
 The app speaks the game's language: German in a German game, English in all others. Change it under Profile > Settings.
 Arrow keys and Enter to choose, Backspace to go back. On a controller: D-pad, A/Cross and B/Circle.
 
 IF SOMETHING DOES NOT WORK
 Open mods\ViceHook.log and search for "Flitz".
-- "Flitz 0.8.0 is ready" is there ("Flitz 0.8.0 ist da" in a German game): the mod is loaded. Try Page Up.
+- "Flitz 0.9.0 is ready" is there ("Flitz 0.9.0 ist da" in a German game): the mod is loaded. Try Page Up.
 - No log file: ViceHook.dll is not in the right folder, or it is switched off in the launcher.
 - No line with Flitz: ViceLua.asi is missing, or the folder is not mods\scripts\flitz.
 - No money is paid out: FlitzGeld.asi is missing or switched off.

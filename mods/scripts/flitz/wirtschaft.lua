@@ -80,13 +80,14 @@ function W.bewertung(p, typ)
   if p.ende == "polizei" then return 1, "rache" end
   if p.ende == "panik" then return 1, "polizei" end
   local abzug = {
-    {"langsam", math.min(2, (p.verspaetung or 0) * (typ == "eilig" and 3 or 1.5))},
+    {"langsam", math.min(2, (p.verspaetung or 0) * ((typ == "eilig" or typ == "fluechtig") and 3 or 1.5))},
     {"spaet", math.min(1.5, (p.wartezeit or 0))},
     {"dreckig", p.dreckig and 1.5 or 0},
     {"anhalten", p.nichtgehalten and .5 or 0},
     {"abgesetzt", p.abgesetzt and 1.5 or 0},
     {"wunsch", p.wunsch == false and D.WUNSCH.nein or 0},
     {"muede", p.muede and .5 or 0},
+    {"gespraech", (p.draht or 0) < 0 and D.DRAHT.schlecht or 0},
   }
   local fahrt, grund, schlimm = W.fahrabzug(p.vergehen or {}, typ)
   local s = 5 - fahrt
@@ -97,6 +98,7 @@ function W.bewertung(p, typ)
   if typ == "eilig" and p.vergehen and (p.vergehen.tempo or 0) > 0 then s = s + .4 end
   if p.snack then s = s + .4 end
   if p.wunsch then s = s + D.WUNSCH.ja end
+  if (p.draht or 0) > 0 then s = s + D.DRAHT.gut end
   if typ == "aggressiv" then s = s - 1.2 elseif typ == "junkie" then s = s - .3 end
   s = W.grenze(rund(s), 1, 5)
   if s >= 5 then return 5, "top" end

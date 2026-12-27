@@ -2,7 +2,7 @@
 local D, W, S, K, A, P = require("daten"), require("wirtschaft"), require("spiel"), require("konto"), require("karte"), require("polizei")
 local B, O, G, T, X, L = require("fahrstil"), require("plaetze"), require("gaeste"), require("ziele"), require("faelle"), require("liefern")
 local C, E, U, N, M = require("streife"), require("alltag"), require("sprache"), require("abo"), require("markt")
-local Y = require("tacho")
+local Y, J = require("tacho"), require("miete")
 local F = {online = false, angebot = nil, f = nil, grund = nil}
 local naechstes = 0        -- wann die nächste Bestellung kommt
 local STEHT = 1.2          -- langsamer als das zählt als angehalten, m/s
@@ -30,6 +30,9 @@ local function plane()
 end
 function F.geh_online()
   local warum = K.einwand(S.auto())
+  if warum then return hinweis(warum) end
+  J.tag()
+  warum = K.einwand(S.auto())  -- vielleicht war das Geld für den Mietwagen weg
   if warum then return hinweis(warum) end
   local heute = S.datum()
   N.tag()
@@ -110,6 +113,7 @@ function F.neues_angebot(typ, extra)
   local e = auto and K.eintrag(auto)
   if not e then return false end
   local schlecht = K.schnitt() < D.SCHLECHT
+  if not typ and not extra then typ = M.besonders(auto) end
   local stamm = extra == "stamm" and K.s.gaeste[1] or not typ and not schlecht and G.waehle() or nil
   local a
   if stamm then
@@ -120,9 +124,12 @@ function F.neues_angebot(typ, extra)
   local _, auf = F.lage()
   local gefragt
   auf, gefragt = M.aufschlag(auf, r.pos)
+  local art = D.TYPEN[a.typ]
+  a.heikel = art.heikel ~= nil
+  if a.heikel then a.zusatz = U("%s, Ärger möglich", art.heikel) elseif a.typ == "vip" then a.zusatz = "Doppelter Preis, Fehler zählen doppelt" end
   if not flug and not a.zusatz then a.zusatz = gefragt and "Gefragtes Viertel" or K.s.richtung and U("Richtung %s", K.s.richtung.n) or nil end
   local ende = {x = ziel[3], y = ziel[4]}
-  local strecke, titel = S.abstand(ende, r.pos), stamm and "Stammgast" or flug and "Flughafenfahrt" or "Neue Fahrt"
+  local strecke, titel = S.abstand(ende, r.pos), stamm and "Stammgast" or a.heikel and "Heikle Fahrt" or a.typ == "vip" and "Flitz Black" or flug and "Flughafenfahrt" or "Neue Fahrt"
   if flug then a.zusatz = U("Vom Flughafen, %s Zuschlag", W.geld(D.FLUGHAFEN.zuschlag)) end
   S.luft_holen()
   -- Zwischenstopp oder zweiter Fahrgast, nur mit umgänglichen Leuten
@@ -157,7 +164,7 @@ function F.neues_angebot(typ, extra)
   a.meter = strecke * 1.3
   a.dauer = a.meter / 13 + 30
   a.anfahrt = S.abstand(ich, r.pos) * 1.3
-  a.preis = W.preis(a.meter, a.dauer, e.klasse, auf)
+  a.preis = W.preis(a.meter, a.dauer, e.klasse, auf * (art.faktor or 1))
   if flug then a.preis = a.preis + D.FLUGHAFEN.zuschlag end
   if a.mit then a.preis = math.floor(a.preis * D.HALT.rabatt / 10) * 10 end
   a.summe = a.preis + (a.mit and a.mit.preis or 0) + (a.halt and a.halt.art == "laden" and D.HALT.geld or 0)
@@ -191,10 +198,22 @@ function F.annehmen()
 end
 function F.ablehnen()
   if not F.angebot then return end
-  if not F.angebot.essen then M.serie_aus() end
+  if not F.angebot.essen and not F.angebot.heikel then M.serie_aus() end
   A.weg(F.angebot.karte)
   F.angebot = nil
   K.s.abgelehnt = K.s.abgelehnt + 1
+  plane()
+end
+
+-- Eine heikle Bestellung bei der Polizei melden
+function F.melden()
+  local a = F.angebot
+  if not a or not a.heikel then return end
+  A.weg(a.karte)
+  F.angebot = nil
+  K.gutschrift("Hinweis an die Polizei", D.HEIKEL.melden)
+  K.speichern()
+  hinweis(U("Gemeldet. Die Polizei bedankt sich mit %s.", W.geld(D.HEIKEL.melden)))
   plane()
 end
 
@@ -210,7 +229,7 @@ local function abrechnung(f, art)
   end
   if art == "ok" then
     r.preis = f.preis + (f.extra or 0)
-    r.trinkgeld = W.trinkgeld(f.preis, r.sterne, f.typ, f.snack, math.random(), math.random())
+    r.trinkgeld = W.trinkgeld(f.preis, r.sterne, f.typ, f.snack or (f.draht or 0) > 0, math.random(), math.random())
     if f.stamm and r.sterne >= 4 and r.trinkgeld == 0 and math.random() < .6 then  -- wer dich mag, gibt öfter was
       r.trinkgeld = math.max(100, math.floor(f.preis * .15 / 100 + .5) * 100)
     end
@@ -230,6 +249,7 @@ local function abrechnung(f, art)
     r.preis = math.floor(f.preis * anteil / 100) * 100
     if K.s.extras.kamera or art == "polizei" then r.sterne, r.wieso = nil, nil end  -- Flitz glaubt dir und löscht die Rachebewertung
     if art == "polizei" and K.s.extras.kamera then r.ersatz = 2500 end
+    if art == "polizei" and f.heikel then r.ersatz = D.HEIKEL.belohnung end
   end
   r.provision = N.provision(r.preis)
   r.summe = r.preis - r.provision + r.trinkgeld + r.ersatz
@@ -301,7 +321,7 @@ local function schluss(art)
   K.s.fahrten, K.s.tag.fahrten = K.s.fahrten + 1, K.s.tag.fahrten + 1
   if r.summe > 0 then K.gutschrift({"Fahrt mit %s", f.name}, r.summe) end
   if f.eintrag then
-    f.eintrag.hu, f.eintrag.fahrten = f.eintrag.hu - 1, f.eintrag.fahrten + 1
+    f.eintrag.hu, f.eintrag.fahrten = f.eintrag.hu - (f.eintrag.miete and 0 or 1), f.eintrag.fahrten + 1
   end
   local gast = G.nach_fahrt(f, r, eintrag)
   T.nach_fahrt(f, r)
@@ -343,7 +363,7 @@ function F.polizei()
   if f.karte then A.weg(f.karte) f.karte = nil end
   local vorher = f.phase
   f.phase = "polizei"
-  P.rufen({ped = f.ped, auto = f.auto, name = f.name, grund = f.aerger == true, fertig = function(ergebnis)
+  P.rufen({ped = f.ped, auto = f.auto, name = f.name, grund = f.aerger == true or f.heikel == true, fertig = function(ergebnis)
     if F.f ~= f then return end
     if ergebnis == "abgeholt" then return schluss("polizei") end
     if ergebnis == "tot" then return schluss("tot") end
@@ -463,6 +483,7 @@ function F.angekommen(f)
     S.ziel_weg()
     return sagt(f, "bleibt")
   end
+  if f.gesucht and not S.gesucht() then f.extra = (f.extra or 0) + D.HEIKEL.abgehaengt end
   sagt(f, "tschuess")
   raus(f, function() schluss("ok") end)
 end
@@ -472,7 +493,9 @@ local function ereignisse(f)
   local e = {}
   local function dazu(anteil, fn) e[#e + 1] = {wann = anteil, fn = fn} end
   for _, w in ipairs({.18, .5, .82}) do dazu(w + math.random() * .08, function() if not f.uebel and not f.storniert and not f.karte then sagt(f, "unterwegs") end end) end
-  if (f.typ == "normal" or f.typ == "eilig" or f.typ == "tourist") and math.random() < D.WUNSCH.chance then
+  local bittet = (f.typ == "normal" or f.typ == "eilig" or f.typ == "tourist") and math.random() < D.WUNSCH.chance
+  if not bittet and D.GESPRAECH[f.typ] and math.random() < D.GESPRAECH_CHANCE then dazu(.1 + math.random() * .12, function() F.gespraech(f) end) end
+  if bittet then
     dazu(.12 + math.random() * .3, function()
       if f.karte or f.will_raus then return end
       local w = S.wahl(D.WUENSCHE)
@@ -504,6 +527,7 @@ local function ereignisse(f)
     end)
   elseif f.typ == "betrueger" then
     dazu(.4 + math.random() * .35, function()
+      if (f.draht or 0) > 0 and math.random() < .6 then return end  -- du hast ihm die Lust auf Tricks genommen
       f.storniert, f.aerger = true, true
       sagt(f, "storno", 7)
       hinweis(U("%s hat die Fahrt storniert, sitzt aber noch im Auto. Ab hier verdienst du nichts mehr.", f.name), 8)
@@ -512,13 +536,43 @@ local function ereignisse(f)
     end)
   elseif f.typ == "aggressiv" and math.random() < .7 then
     dazu(.3 + math.random() * .4, function()
+      if (f.draht or 0) > 0 then return end  -- wer gut zuredet, hat keinen Stress
       sagt(f, "stress", 6)
       if f.will_raus then return end
       f.aerger, f.pause = true, S.zeit() + 1500
     end)
   end
+  if f.typ == "fluechtig" and math.random() < D.HEIKEL.gesucht then
+    dazu(.25 + math.random() * .2, function()
+      if f.will_raus or S.gesucht() then return end
+      f.gesucht = true
+      sagt(f, "gesucht", 6)
+      S.fahndung(1)
+      hinweis(U("Die Polizei sucht %s. Häng sie ab, dann gibt es %s extra.", f.name, W.geld(D.HEIKEL.abgehaengt)))
+    end)
+  elseif f.typ == "kurier" and math.random() < D.HEIKEL.kontrolle then
+    dazu(.25 + math.random() * .4, function() if not f.will_raus then C.anhalten(f.auto) end end)
+  end
   table.sort(e, function(a, b) return a.wann < b.wann end)
   return e
+end
+
+-- Der Fahrgast fragt etwas, du antwortest in der App. Wer nicht antwortet, verliert nichts
+function F.gespraech(f, g)
+  if f.karte or f.will_raus or f.storniert or f.aerger or f.uebel or C.lauf then return end
+  g = g or S.wahl(D.GESPRAECH[f.typ])
+  local l = {g[2], g[3], g[4]}
+  for i = #l, 2, -1 do local j = math.random(i) l[i], l[j] = l[j], l[i] end
+  local k
+  k = {titel = U("%s redet mit dir", f.name), text = g[1], optionen = {l[1][1], l[2][1], l[3][1]}, dauer = 30, gespraech = true, fn = function(i)
+    if f.karte == k then f.karte = nil end
+    if not i or F.f ~= f then return end
+    f.draht = l[i][2]
+    S.sag(f.name, S.wahl(D.REAKTION[f.draht]))
+  end}
+  f.karte = k
+  S.sag(f.name, g[1], 7)
+  A.zeige(k)
 end
 
 -- Wie du fährst: der Fahrgast sagt was, die Laune sinkt, manchmal blitzt es
@@ -797,7 +851,7 @@ end
 function PHASE.unterwegs(f, t)
   if not S.lebt(f.ped) then return schluss("tot") end
   if not S.sitzt(f.ped, f.auto) then return schluss(f.storniert and "storno" or "weg") end
-  if S.gesucht() then
+  if S.gesucht() and not f.heikel then  -- wer selbst etwas ausgefressen hat, bleibt sitzen
     if not f.panik then f.panik = true sagt(f, "angst", 6) end
     if S.tempo(f.auto) < STEHT then return raus(f, function() schluss("panik") end, true) end
   end
@@ -919,6 +973,16 @@ function C.nachher(was, l)
   if was ~= "fertig" then return end
   f.vergehen.kontrolle = (f.vergehen.kontrolle or 0) + 1
   if f.mit and f.mit.drin then f.mit.vergehen.kontrolle = (f.mit.vergehen.kontrolle or 0) + 1 end
+  if f.typ == "kurier" and not f.will_raus then
+    if math.random() < D.HEIKEL.gefunden then
+      K.bussgeld("Verdächtiges Paket", D.HEIKEL.strafe)
+      l.weg = K.punkte(D.HEIKEL.punkte) or l.weg
+      f.will_raus = t
+      S.ziel_weg()
+      return A.melde(U("Die Polizei hat das Paket gefunden: %s und %s. %s will raus, halt an.", W.geld(D.HEIKEL.strafe), W.zahl_punkte(D.HEIKEL.punkte), f.name))
+    end
+    hinweis("Glück gehabt. Das Paket hat keiner gesehen.")
+  end
   sagt(f, "kontrolle", 5)
   if f.typ == "junkie" and not f.storniert and not l.weg and math.random() < .5 then
     f.will_raus = t

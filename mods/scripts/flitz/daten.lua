@@ -72,6 +72,7 @@ D.VERGEHEN_REIHE = {"schuss", "fussgaenger", "unfall", "rot", "gegen", "tempo", 
 D.NERVEN = {
   normal = {alle = 1}, eilig = {alle = .8, tempo = 0, rot = .3, gegen = .5, bremse = .5, kontrolle = 2.5, tanken = 2.5}, tourist = {alle = 1.2},
   betrunken = {alle = .6, sprung = 0, bremse = 1.5}, junkie = {alle = .5, schuss = .3}, betrueger = {alle = .8}, aggressiv = {alle = 1.3, schuss = .2},
+  vip = {alle = 2}, fluechtig = {alle = .3, tempo = 0, rot = 0}, kurier = {alle = .5, unfall = 1.2, sprung = 1.5},
 }
 D.LAUNE_RAUS = 1.6        -- sinkt die Laune darunter, will der Fahrgast sofort aussteigen
 
@@ -331,10 +332,83 @@ for k, v in pairs({
 D.KOMMENTAR.kontrolle = {"Wir wurden angehalten. Peinlich.", "Polizeikontrolle mit mir auf der Rückbank."}
 D.SPRUCH.schuss = {normal = {"Sie haben geschossen! Ich will hier raus!", "Oh Gott, eine Waffe! Lassen Sie mich gehen!"}, tourist = {"Ist das hier normal?! Ich steige aus!"},
   junkie = {"Okay ... das hab ich nicht gesehen."}, aggressiv = {"Ha! Endlich mal einer mit Eiern."}}
-D.COOL = {junkie = true, aggressiv = true}  -- die bleiben auch nach Schüssen sitzen
+D.COOL = {junkie = true, aggressiv = true, fluechtig = true, kurier = true}  -- die bleiben auch nach Schüssen sitzen
 D.KOMMENTAR.schuss = {"Hat während der Fahrt um sich geschossen!", "Der Fahrer war bewaffnet. Und wie."}
 D.KOMMENTAR.tanken = {"Hat mit mir im Auto getankt."}
 D.KOMMENTAR.wunsch = {"Hat meine Bitte einfach ignoriert."}
 D.KOMMENTAR.muede = {"Hat dauernd gegähnt. Gruselig."}
 D.KOMMENTAR.versetzt = {"Ich habe vorbestellt und stand allein da."}
+
+-- ---- Mietwagen. preis je Spieltag, an dem du fährst. schaden: so viel kostet ein Totalschaden ----
+D.MIETE = {bringen = 2000, schaden = 60000, arten = {
+  {id = "stadt", name = "Kleiner Preis", preis = 4000, modelle = {"primo", "asterope2", "stanier"}, text = "Eine normale Limousine."},
+  {id = "xl", name = "Viel Platz", preis = 6500, modelle = {"minivan", "vivanite", "speedo"}, text = "Fährt als Flitz XL, bringt mehr je Fahrt."},
+  {id = "black", name = "Luxus", preis = 11000, modelle = {"schafter3", "tailgater2", "baller8"}, text = "Damit darfst du Flitz Black fahren."},
+}}
+
+-- ---- Flitz Black: anteil der Bestellungen, faktor auf den Preis ----
+D.BLACK = {schnitt = 4.7, fahrten = 10, zustand = .9, anteil = .5, modelle = {}}
+for n in ("windsor2 schafter3 schafters baller2 baller8 cavalcade3 jubilee granger3600lx tailgater2 dubsta astron toros raiden landstalker2 reblagts"):gmatch("%S+") do D.BLACK.modelle[n] = true end
+
+-- ---- Heikle Fahrten ----
+D.HEIKEL = {tag = .05, nacht = .1, gesucht = .6, abgehaengt = 3000, kontrolle = .5, gefunden = .5, strafe = 20000, punkte = 2, melden = 1500, belohnung = 5000}
+
+-- Diese drei werden nicht ausgelost wie die anderen. faktor: so viel mehr zahlen sie
+D.BESONDERE = {"vip", "fluechtig", "kurier"}
+D.TYPEN.vip = {tag = 0, nacht = 0, faktor = 2, sterne = 4.9, raus = 1, zureden = 1, bleibt = 0, angriff = 0, trinkgeld = .8, modelle = D.TYPEN.eilig.modelle}
+D.TYPEN.fluechtig = {tag = 0, nacht = 0, faktor = 2.2, heikel = "Will schnell weg", sterne = 3.8, raus = .6, zureden = .5, bleibt = 0, angriff = .3, trinkgeld = .5, modelle = D.TYPEN.aggressiv.modelle}
+D.TYPEN.kurier = {tag = 0, nacht = 0, faktor = 2.4, heikel = "Verdächtiges Paket", sterne = 4, raus = .6, zureden = .5, bleibt = 0, angriff = .2, trinkgeld = .3, modelle = D.TYPEN.betrueger.modelle}
+D.BESCHWERDE.chance.vip = .06
+for art, l in pairs({
+  hallo = {vip = {"Guten Tag. Diskret und ruhig, bitte.", "Schöner Wagen. So habe ich mir das vorgestellt."}, fluechtig = {"Fahr! Fahr einfach los!", "Keine Fragen. Nur weg hier."}, kurier = {"Das Paket bleibt bei mir. Fahr ganz normal.", "Schau nicht so auf das Paket."}},
+  unterwegs = {vip = {"Ich habe gleich eine Telefonkonferenz.", "Sehr angenehm hier hinten."}, fluechtig = {"Siehst du jemanden hinter uns?", "Schneller, Mann!"}, kurier = {"Keine Schlaglöcher, klar?", "Was schaust du in den Spiegel?"}},
+  tempo = {fluechtig = {"Ja, genau so!"}, kurier = {"Langsamer! Wir fallen auf."}, vip = {"Wir sind hier nicht beim Rennen."}},
+  rot = {fluechtig = {"Ampeln sind was für andere."}, kurier = {"Bist du verrückt? Fahr unauffällig!"}},
+  kontrolle = {fluechtig = {"Das war knapp. Weiter!"}, kurier = {"Ganz ruhig bleiben. Ganz ruhig."}, vip = {"Das wird Flitz noch von mir hören."}},
+  tschuess = {vip = {"Vorzüglich. Ich empfehle Sie weiter."}, fluechtig = {"Du hast mich nie gefahren, okay?"}, kurier = {"Gute Arbeit. Vergiss die Adresse."}},
+}) do for typ, t in pairs(l) do D.SPRUCH[art][typ] = t end end
+D.SPRUCH.gesucht = {"Mist, die suchen mich! Häng sie ab!", "Sirenen! Bloß nicht anhalten!"}
+
+-- ---- Gespräche: {Frage, {Antwort, Wirkung}, ...}. 1 gefällt, 0 ist egal, -1 ärgert ----
+D.GESPRAECH_CHANCE = .45
+D.DRAHT = {gut = .4, schlecht = .6}
+D.REAKTION = {[1] = {"Ha, du gefällst mir!", "Genau so sehe ich das auch.", "Schön, dass du das sagst."}, [0] = {"Hm. Na ja.", "Aha."}, [-1] = {"Wie bitte?", "Das war jetzt unnötig.", "Dann eben nicht."}}
+D.GESPRAECH = {
+  normal = {
+    {"Mein Chef will, dass ich am Wochenende arbeite. Was würdest du tun?", {"Klar Nein sagen", 1}, {"Kommt aufs Geld an", 0}, {"Stell dich nicht so an", -1}},
+    {"Ich habe heute Geburtstag und keiner hat dran gedacht.", {"Alles Gute! Der erste bin ich", 1}, {"Passiert mal", 0}, {"Wundert mich nicht", -1}},
+    {"Ist der Job eigentlich gefährlich?", {"Nicht mit netten Leuten wie dir", 1}, {"Manchmal", 0}, {"Nur wenn einer zu viel fragt", -1}},
+  },
+  eilig = {
+    {"Schaffen wir das noch pünktlich?", {"Ich kenne den schnellsten Weg", 1}, {"Mal sehen", 0}, {"Fahr halt früher los", -1}},
+    {"Ich muss gleich vor 40 Leuten reden. Mir ist schlecht.", {"Tief durchatmen, das wird gut", 1}, {"Aha", 0}, {"Oh je, da wäre ich auch nervös", -1}},
+  },
+  tourist = {
+    {"Was muss man hier unbedingt gesehen haben?", {"Den Strand bei Sonnenaufgang", 1}, {"Steht alles im Internet", 0}, {"Nichts, alles überlaufen", -1}},
+    {"Beißen die Alligatoren wirklich?", {"Nur wenn man zu nah rangeht", 1}, {"Keine Ahnung", 0}, {"Am liebsten Touristen", -1}},
+  },
+  betrunken = {
+    {"Soll ich meinen Ex anrufen?", {"Gib mir lieber das Handy", 1}, {"Musst du wissen", 0}, {"Ja, sofort!", -1}},
+    {"Bin ich zu laut?", {"Sing ruhig weiter", 1}, {"Geht schon", 0}, {"Ja, viel zu laut", -1}},
+  },
+  junkie = {
+    {"Hörst du das auch?", {"Das ist nur der Motor", 1}, {"Nein", 0}, {"Ja, sie kommen näher", -1}},
+    {"Hältst du mich für einen Verlierer?", {"Jeder hat mal ein schlechtes Jahr", 1}, {"Ich fahre nur", 0}, {"Ehrlich? Ja", -1}},
+  },
+  betrueger = {
+    {"Prüft Flitz eigentlich jede Stornierung?", {"Jede, mit GPS und Zeit", 1}, {"Weiß ich nicht", 0}, {"Nein, nie", -1}},
+    {"Bist du neu in dem Job?", {"Ich kenne jeden Trick", 1}, {"Geht so", 0}, {"Ja, erster Tag", -1}},
+  },
+  aggressiv = {
+    {"Hast du ein Problem mit mir?", {"Nein, harter Tag, was?", 1}, {"Ich fahre nur", 0}, {"Ja, und zwar ein großes", -1}},
+    {"Alle wollen mich heute ärgern!", {"Hier hast du deine Ruhe", 1}, {"Aha", 0}, {"Wird schon an dir liegen", -1}},
+  },
+  vip = {
+    {"Sie wissen, wer ich bin?", {"Ja, und es bleibt unter uns", 1}, {"Ein Fahrgast", 0}, {"Kann ich ein Foto machen?", -1}},
+    {"Wie lange fahren Sie schon für Flitz Black?", {"Lange genug für jeden Schleichweg", 1}, {"Eine Weile", 0}, {"Geht Sie nichts an", -1}},
+  },
+  fluechtig = {{"Du stellst keine Fragen, oder?", {"Welche Fragen?", 1}, {"Ich fahre nur", 0}, {"Was hast du angestellt?", -1}}},
+  kurier = {{"Willst du wissen, was da drin ist?", {"Nein, geht mich nichts an", 1}, {"Ein Geschenk?", 0}, {"Mach mal auf", -1}}},
+}
+D.KOMMENTAR.gespraech = {"Der Fahrer hat einen seltsamen Humor.", "Unfreundlich. Ich wollte nur reden."}
 return D

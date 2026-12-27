@@ -106,6 +106,19 @@ function S.zustand(a)
 end
 function S.karosserie(a) return anteil(vh.native("VEHICLE::GET_VEHICLE_BODY_HEALTH", a)) * 1000 end
 
+-- Ein Mietwagen gehört dir: offen und nicht geklaut
+function S.eigenes_auto(a)
+  S.versuch("VEHICLE::SET_VEHICLE_DOORS_LOCKED", a, 1)
+  S.versuch("VEHICLE::SET_VEHICLE_IS_STOLEN", a, false)
+  S.versuch("VEHICLE::SET_VEHICLE_HAS_BEEN_OWNED_BY_PLAYER", a, true)
+end
+-- Ob das Modell in einer Liste {name = true} steht
+function S.modell_in(a, liste)
+  local k = vh.model_key(a)
+  for n in pairs(liste) do if S.modellnummer(n) == k then return true end end
+  return false
+end
+
 -- ---- Uhr und Wetter ----
 function S.stunde() return vh.native("CLOCK::GET_CLOCK_HOURS") end
 function S.minute() return vh.native("CLOCK::GET_CLOCK_MINUTES") end
