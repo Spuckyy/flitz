@@ -1,4 +1,4 @@
-﻿FLITZ 0.7.0 - EINBAU IN VODKA CONTINUED
+﻿FLITZ 0.8.0 - EINBAU IN VODKA CONTINUED
 Gemacht für VODKA Continued 1.1.2 und ViceHook 0.34.0.
 
 VORHER
@@ -44,14 +44,14 @@ Wenn du Mod-Profile nutzt, schalte sie in dem Profil ein, mit dem du spielst.
 SCHRITT 5: LOSFAHREN
 1. Spielstand laden und in dein eigenes Auto setzen.
 2. Handy raus und "Flitz" öffnen. Bild auf öffnet die App auch ohne Handy.
-3. Seite "Auto": Schein kaufen (150 $) und Auto anmelden (250 $). Es muss zu mindestens 75 % heil sein.
+3. Seite "Auto": Schein kaufen (150 $) und Auto anmelden (250 $). Bezahlt wird mit den 500 $ Startgeld auf deinem Flitz-Konto. Es muss zu mindestens 75 % heil sein.
 4. Seite "Fahrten": "Online gehen". Die Tagesversicherung kostet 25 $. Bestellungen kommen als Nachricht.
 Die App spricht die Sprache des Spiels: Deutsch oder Englisch. Umstellen kannst du sie unter Profil > Einstellungen.
 Auswählen mit Pfeiltasten und Enter, zurück mit Rücktaste. Am Controller Steuerkreuz, A/Kreuz und B/Kreis.
 
 WENN ETWAS NICHT GEHT
 Öffne mods\ViceHook.log und such nach "Flitz".
-- "Flitz 0.7.0 ist da" steht drin (bei englischem Spiel "Flitz 0.7.0 is ready"): Die Mod ist geladen. Probier Bild auf.
+- "Flitz 0.8.0 ist da" steht drin (bei englischem Spiel "Flitz 0.8.0 is ready"): Die Mod ist geladen. Probier Bild auf.
 - Keine Log-Datei: ViceHook.dll liegt im falschen Ordner oder ist im Launcher ausgeschaltet.
 - Keine Zeile mit Flitz: ViceLua.asi fehlt, oder der Ordner heißt nicht mods\scripts\flitz.
 - Es kommt kein Geld an: FlitzGeld.asi fehlt oder ist ausgeschaltet.

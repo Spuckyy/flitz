@@ -127,11 +127,15 @@ return {
 ["Beweist Abzocke. Flitz ersetzt dir geprellte Fahrten."] = "Proves scams. Flitz pays you back for rides you were cheated on.", ["Aggressive Fahrgäste greifen seltener an."] = "Aggressive passengers attack less often.",
 ["Innenreinigung kostet nur die Hälfte."] = "Interior cleaning costs only half.", ["Fünf Portionen. Mehr Trinkgeld, weniger Übelkeit."] = "Five servings. More tips, less sickness.",
 -- Seite Geld
-["Guthaben"] = "Balance", ["Bargeld in der Tasche"] = "Cash on you", ["Insgesamt verdient"] = "Total earned", ["Gebühren und Ausgaben"] = "Fees and expenses", ["Nächste Steuer in"] = "Next tax in",
+["Flitz-Konto"] = "Flitz account", ["Auszahlbar"] = "Available to cash out", ["Vorschuss offen"] = "Advance to repay", ["Alles über %s"] = "Everything above %s", ["Insgesamt verdient"] = "Total earned", ["Gebühren und Ausgaben"] = "Fees and expenses", ["Nächste Steuer in"] = "Next tax in",
 ["Letzte Buchungen"] = "Recent transactions", ["Noch keine. Nach deiner ersten Fahrt steht sie hier."] = "None yet. They appear here after your first ride.", ["Bar auszahlen"] = "Cash out", ["Auszahlung bar"] = "Cash payout",
-["%s sind jetzt in deiner Geldbörse."] = "%s is now in your wallet.", ["Dafür fehlt dir Geld: %s"] = "You can't afford that: %s", ["Dein Flitz-Kredit ist ausgeschöpft."] = "Your Flitz credit is used up.",
+["%s sind jetzt in deiner Geldbörse."] = "%s is now in your wallet.", ["Dafür fehlen dir %s auf dem Flitz-Konto."] = "You're %s short in your Flitz account.",
+["Startgeld"] = "Starting money", ["Vorschuss"] = "Advance", ["Rückzahlung Vorschuss"] = "Advance repayment", ["Vorschuss nehmen"] = "Take an advance", ["%s jetzt, %s zurück"] = "%s now, %s back",
+["Dein Vorschuss ist zurückgezahlt."] = "Your advance is paid back.", ["Erst muss dein Vorschuss zurückgezahlt sein."] = "Pay back your advance first.", ["Auszahlen kannst du alles über %s."] = "You can cash out everything above %s.",
+["Neu anfangen"] = "Start over", ["Alles auf Anfang mit %s"] = "Back to the start with %s", ["Schein, Autos, Rang weg. Noch mal drücken"] = "Licence, cars, rank gone. Press again", ["Geh erst offline."] = "Go offline first.",
+["Flitz schenkt dir %s Startgeld. Das reicht für Schein und Anmeldung."] = "Flitz gives you %s to start with. Enough for licence and registration.",
 ["Das Geldmodul FlitzGeld.asi antwortet nicht."] = "The money module FlitzGeld.asi isn't responding.", ["Deine Geldbörse ist voll. Mehr als 20.000 $ passen nicht hinein."] = "Your wallet is full. It holds $20,000 at most.",
-["Es gibt noch nichts auszuzahlen."] = "There's nothing to cash out yet.", ["Das Spiel hat die Zahlung abgelehnt. Versuch es gleich noch mal."] = "The game refused the payment. Try again in a moment.",
+["Das Spiel hat die Zahlung abgelehnt. Versuch es gleich noch mal."] = "The game refused the payment. Try again in a moment.",
 ["Steuern der Woche"] = "Weekly tax", ["Die Woche ist um. Auf %s Gewinn zahlst du %s Steuern."] = "The week is over. On %s profit you pay %s tax.", ["Fahrt mit %s"] = "Ride with %s",
 -- Seite Profil
 ["Deine Bewertung"] = "Your rating", ["Rang"] = "Rank", ["Flitz behält"] = "Flitz keeps", ["Punkte"] = "Points", ["Müdigkeit"] = "Tiredness",

@@ -1,11 +1,11 @@
--- Das Fahrerkonto: was gespeichert wird, Guthaben, Bewertungen und die Verbindung zum Spielgeld (FlitzGeld.asi).
+-- Das Fahrerkonto: was gespeichert wird, das Flitz-Konto, Bewertungen und die Auszahlung in die Geldbörse (FlitzGeld.asi).
 local D, W, S, U = require("daten"), require("wirtschaft"), require("spiel"), require("sprache")
 local K = {}
 
-local LEER = {schein = false, autos = {}, guthaben = 0, bewertungen = {}, fahrten = 0, verdient = 0, ausgaben = 0, verlauf = {},
-  extras = {}, snacks = 0, gaeste = {}, gesperrt = {}, filter = {}, ziele = {}, funde = {}, bewerber = {}, modus = "fahrt", sprache = "auto", punkte = 0, sperre = 0, sauber = 0, blitzer = {}, termine = {}, woche = {}, abo = false, probe = false, richtung = false, richtungen = {}, serie = 0, annehmen = "aus", tacho = "dienst", mph = false, tage = {}, muede = 0, angenommen = 0, abgelehnt = 0, raus = {}, start = D.START, schlecht = false, versichert = "", tag = {datum = "", umsatz = 0, fahrten = 0}}
+local function leer() return {schein = false, autos = {}, guthaben = 0, vorschuss = 0, bewertungen = {}, fahrten = 0, verdient = 0, ausgaben = 0, verlauf = {},
+  extras = {}, snacks = 0, gaeste = {}, gesperrt = {}, filter = {}, ziele = {}, funde = {}, bewerber = {}, modus = "fahrt", sprache = "auto", punkte = 0, sperre = 0, sauber = 0, blitzer = {}, termine = {}, woche = {}, abo = false, probe = false, richtung = false, richtungen = {}, serie = 0, annehmen = "aus", tacho = "dienst", mph = false, tage = {}, muede = 0, angenommen = 0, abgelehnt = 0, raus = {}, start = D.START, schlecht = false, versichert = "", tag = {datum = "", umsatz = 0, fahrten = 0}} end
 K.s = vh.store.get("stand", {})
-for k, v in pairs(LEER) do if K.s[k] == nil then K.s[k] = v end end
+for k, v in pairs(leer()) do if K.s[k] == nil then K.s[k] = v end end
 U.setze(K.s.sprache)
 function K.speichern() vh.store.set("stand", K.s) end
 
@@ -27,43 +27,26 @@ vh.on("flitz:geld_antwort", function(_, a)
 end)
 function K.frag_geld() auftrag(0) end
 
--- Bezahlt eine Gebühr: erst vom Guthaben, den Rest bar. fn(true) oder fn(false, warum)
+-- Bezahlt wird nur vom Flitz-Konto, nie mit privatem Geld. fn(true) oder fn(false, warum)
 function K.zahle(cent, wofuer, fn)
-  local vom_konto = math.min(math.max(0, K.s.guthaben), cent)
-  local rest = cent - vom_konto
-  local function fertig()
-    K.s.ausgaben = K.s.ausgaben + cent
-    K.buche(wofuer, -cent)
-    K.speichern()
-    fn(true)
-  end
-  if rest == 0 then
-    K.s.guthaben = K.s.guthaben - cent
-    return fertig()
-  end
-  if K.geld_da then
-    local dollar = (rest + 99) // 100
-    return auftrag(-dollar, function(ok)
-      if not ok then return fn(false, U("Dafür fehlt dir Geld: %s", W.geld(cent))) end
-      K.s.guthaben = K.s.guthaben - vom_konto + (dollar * 100 - rest)
-      fertig()
-    end)
-  end
-  -- Ohne Verbindung zum Spielgeld schreibt Flitz an
-  if K.s.guthaben - cent < -D.KREDIT then return fn(false, "Dein Flitz-Kredit ist ausgeschöpft.") end
-  K.s.guthaben = K.s.guthaben - cent
-  fertig()
+  if K.s.guthaben < cent then return fn(false, U("Dafür fehlen dir %s auf dem Flitz-Konto.", W.geld(cent - K.s.guthaben))) end
+  K.bussgeld(wofuer, cent)
+  K.speichern()
+  fn(true)
 end
 
+-- Was man auszahlen kann: alles über dem Startgeld, solange kein Vorschuss offen ist
+function K.auszahlbar() return K.s.vorschuss > 0 and 0 or math.max(0, K.s.guthaben - D.KONTO.startgeld) end
 -- Zahlt ganze Dollar in die Geldbörse aus. fn(true, dollar) oder fn(false, warum)
 local zahlt = false
 function K.auszahlen(fn)
   if zahlt then return end
+  if K.s.vorschuss > 0 then return fn(false, "Erst muss dein Vorschuss zurückgezahlt sein.") end
+  if K.auszahlbar() < 100 then return fn(false, U("Auszahlen kannst du alles über %s.", W.geld(D.KONTO.startgeld))) end
   if not K.geld_da then return fn(false, "Das Geldmodul FlitzGeld.asi antwortet nicht.") end
   local platz = K.bar and 20000 - K.bar or 0
-  local dollar = math.min(K.s.guthaben // 100, platz, 20000)
   if platz <= 0 then return fn(false, "Deine Geldbörse ist voll. Mehr als 20.000 $ passen nicht hinein.") end
-  if dollar < 1 then return fn(false, "Es gibt noch nichts auszuzahlen.") end
+  local dollar = math.min(K.auszahlbar() // 100, platz)
   zahlt = true
   auftrag(dollar, function(ok)
     zahlt = false
@@ -73,6 +56,28 @@ function K.auszahlen(fn)
     K.speichern()
     fn(true, dollar)
   end)
+end
+
+-- ---- Vorschuss und Neuanfang ----
+function K.vorschuss_geht() return K.s.vorschuss <= 0 and K.s.guthaben < D.KONTO.unter end
+function K.nimm_vorschuss()
+  if not K.vorschuss_geht() then return end
+  K.s.guthaben, K.s.vorschuss = K.s.guthaben + D.KONTO.vorschuss, D.KONTO.zurueck
+  K.buche("Vorschuss", D.KONTO.vorschuss)
+  K.speichern()
+end
+local function startgeld()
+  K.s.guthaben, K.s.firma = K.s.guthaben + D.KONTO.startgeld, true
+  K.buche("Startgeld", D.KONTO.startgeld)
+end
+function K.pleite() return K.s.vorschuss > 0 or K.s.guthaben < D.KONTO.pleite end
+-- Das bleibt auch nach einem Neuanfang: Einstellungen, Punkte, Sperren und was heute schon bezahlt oder verbraucht ist
+local BLEIBT = {}
+for w in ("sprache tacho mph annehmen filter gesperrt raus start punkte sperre sauber blitzer probe versichert richtungen muede"):gmatch("%a+") do BLEIBT[w] = true end
+function K.neuanfang()
+  for k, v in pairs(leer()) do if not BLEIBT[k] then K.s[k] = v end end
+  startgeld()
+  K.speichern()
 end
 
 -- text: ein deutscher Satz oder {"Satz mit %s", Teil}, damit er in jeder Sprache lesbar bleibt
@@ -109,6 +114,17 @@ function K.gutschrift(text, cent)
   K.heute()
   K.s.tag.umsatz = K.s.tag.umsatz + cent
   K.s.woche.umsatz = (K.s.woche.umsatz or 0) + cent
+  if K.s.vorschuss > 0 and cent > 0 then
+    local rate = math.min(K.s.vorschuss, math.floor(cent * D.KONTO.rate + .5))
+    K.s.guthaben, K.s.vorschuss = K.s.guthaben - rate, K.s.vorschuss - rate
+    K.buche("Rückzahlung Vorschuss", -rate)
+    if K.s.vorschuss <= 0 then S.hinweis("Dein Vorschuss ist zurückgezahlt.", "Flitz") end
+  end
+end
+-- Das Startgeld gibt es einmal, auch für Spielstände aus der Zeit vor dem eigenen Konto
+if not K.s.firma then
+  startgeld()
+  K.speichern()
 end
 
 -- ---- Bewertungen ----

@@ -21,7 +21,9 @@ D.HU_FAHRTEN = 25          -- so viele Fahrten gilt eine Hauptuntersuchung
 D.HU_FRUEH = 5            -- ab so vielen Restfahrten kann man sie erneuern
 D.HU_ZUSTAND = 0.75        -- so heil muss das Auto dafür sein
 D.MAX_AUTOS = 5
-D.KREDIT = 50000           -- so weit darf das Guthaben für Gebühren ins Minus
+-- Das Flitz-Konto. startgeld reicht für Schein, Anmeldung und die erste Versicherung und lässt sich nicht auszahlen.
+-- Vorschuss: gibt es unter "unter", zurück kommt er mit dem Anteil "rate" von jeder Einnahme. pleite: ab hier darf man neu anfangen
+D.KONTO = {startgeld = 50000, vorschuss = 30000, zurueck = 36000, unter = 25000, rate = .30, pleite = 15000}
 D.START = 4.8              -- mit diesem Schnitt fängt man an
 D.START_NEU = 3.5          -- und mit diesem, wenn Flitz einen schon mal rausgeworfen hat
 D.WERTUNGEN = 25           -- so viele Bewertungen zählen, ältere fallen weg

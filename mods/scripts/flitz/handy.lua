@@ -494,6 +494,7 @@ local function seite_fahrten(y)
     return offenes({knopf("Offline gehen", function() F.geh_offline() end)}), y
   end
   if warum then
+    if not K.s.schein and K.s.fahrten == 0 then y = absatz(U("Flitz schenkt dir %s Startgeld. Das reicht für Schein und Anmeldung.", W.geld(D.KONTO.startgeld)), RAND, y + .008, .021, GRUEN, .88) end
     y = absatz(warum, RAND, y + .008, .021, ROT, .88) + .012
     local k = {}
     if S.auto() and not K.gesperrt(S.auto()) or not K.s.schein then k[1] = knopf("Zur Anmeldung", function() H.tab, H.fokus = 2, 1 end, nil, GRUEN) end
@@ -596,10 +597,29 @@ local function seite_extras(y)
 end
 
 local function seite_geld(y)
-  y = titel("Guthaben", y)
+  y = titel("Flitz-Konto", y)
   text(W.geld(K.s.guthaben), RAND, y - .004, .056, K.s.guthaben < 0 and ROT or TINTE)
   y = y + .072
-  if K.bar then y = zeile("Bargeld in der Tasche", W.geld(K.bar * 100), y) end
+  local k = {knopf("Bar auszahlen", function()
+    K.auszahlen(function(ok, was)
+      if ok then S.hinweis(U("%s sind jetzt in deiner Geldbörse.", W.geld(was * 100)), "Flitz") else meldung(false, was) end
+    end)
+  end, U("Alles über %s", W.geld(D.KONTO.startgeld))), abo_knopf()}
+  if K.vorschuss_geht() then
+    k[3] = knopf("Vorschuss nehmen", K.nimm_vorschuss, U("%s jetzt, %s zurück", W.geld(D.KONTO.vorschuss), W.geld(D.KONTO.zurueck)))
+  end
+  k[#k + 1] = knopf("Letzte Tage", tief(seite_tage), "Dein Umsatz je Spieltag")
+  if K.pleite() and K.s.schein then
+    k[#k + 1] = knopf("Neu anfangen", function()
+      if F.online or F.f or L.l or C.lauf or Z.arbeitet then return sag("Geh erst offline.") end
+      if H.sicher ~= "neu" then H.sicher = "neu" return end
+      H.sicher = nil
+      K.neuanfang()
+      F.letzte, H.tab, H.fokus = nil, 1, 1
+    end, H.sicher == "neu" and "Schein, Autos, Rang weg. Noch mal drücken" or U("Alles auf Anfang mit %s", W.geld(D.KONTO.startgeld)), ROT)
+  end
+  y = zeile("Auszahlbar", W.geld(K.auszahlbar()), y)
+  if K.s.vorschuss > 0 then y = zeile("Vorschuss offen", W.geld(K.s.vorschuss), y, ROT) end
   y = zeile("Insgesamt verdient", W.geld(K.s.verdient), y)
   y = zeile("Gebühren und Ausgaben", W.geld(K.s.ausgaben), y)
   if K.s.woche.start then y = zeile("Nächste Steuer in", U("%d Tagen", math.max(0, K.s.woche.start + D.STEUER.tage - S.tag())), y) end
@@ -607,15 +627,12 @@ local function seite_geld(y)
   text("Letzte Buchungen", RAND, y, .024, TINTE)
   y = y + .040
   if #K.s.verlauf == 0 then y = absatz("Noch keine. Nach deiner ersten Fahrt steht sie hier.", RAND, y, .021, GRAU, .88) end
-  for i = 1, math.min(6, #K.s.verlauf) do
+  local viele = #k > 3
+  for i = 1, math.min(viele and 4 or 6, #K.s.verlauf) do
     local b = K.s.verlauf[i]
     y = zeile(b.t, W.geld(b.c), y, b.c < 0 and ROT or GRUEN)
   end
-  return {knopf("Bar auszahlen", function()
-    K.auszahlen(function(ok, was)
-      if ok then S.hinweis(U("%s sind jetzt in deiner Geldbörse.", W.geld(was * 100)), "Flitz") else meldung(false, was) end
-    end)
-  end), abo_knopf(), knopf("Letzte Tage", tief(seite_tage), "Dein Umsatz je Spieltag")}, math.max(y + .014, .70)
+  return k, math.max(y + .014, viele and .62 or .70)
 end
 
 local TACHO = {{"dienst", "Wenn du für Flitz fährst"}, {"immer", "Immer im Auto"}, {"aus", "Aus"}}

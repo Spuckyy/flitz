@@ -1,10 +1,18 @@
-# Flitz 0.7.0 (beta)
+# Flitz 0.8.0 (beta)
 
 by nukkye
 
 ![App pages, rendered preview](bilder/1-titel.png)
 
 Flitz turns you into a ride-hailing driver. Everything runs through its own app on the in-game phone. The app, all messages and everything passengers say come in English and German. Flitz follows the game's language. You can also pick one yourself in the app: Profile > Settings.
+
+## What's new in 0.8.0
+- **Your own driver account.** You start with $500, enough for licence, registration and the first insurance. Your private money no longer pays for anything in Flitz.
+- **Cash out** everything above $500 to your in-game wallet.
+- **Broke?** Take an advance of $300 (you repay $360, 30 % of each income) or start over with a fresh account.
+- Existing players get the $500 once, too.
+
+![Driver account, rendered preview](bilder/6-konto.png)
 
 ## What's new in 0.7.0
 - A small display at the bottom right with the road, the speed limit and your speed. Yellow: over the limit but tolerated. Red: it can cost you stars
@@ -44,7 +52,7 @@ Thanks to PNSPlayz for the feedback on gta6-mods.fr!
 ## Car and money
 - Licence, registration, inspection, fuel or battery, tyres, brakes, cleaning
 - Hire drivers for your other cars, daily goals, taxes, fatigue
-- Earnings are paid into your in-game wallet
+- Your own driver account with $500 to start, everything above that can be cashed out
 
 ## Requirements
 - ViceHook 0.34.0 or newer with ViceLua.asi (not included)

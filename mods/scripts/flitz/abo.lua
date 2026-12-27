@@ -87,7 +87,7 @@ function N.tag()
   if N.ruht() then return end  -- ruht und kostet nichts
   if a.danach then a.id, a.danach = a.danach, nil end
   local p = N.plan(a.id)
-  if K.s.guthaben - p.preis < -D.KREDIT then
+  if K.s.guthaben < p.preis then
     K.s.abo = false
     K.speichern()
     return A.melde(U("Dein Guthaben reicht nicht für %s. Das Abo ist beendet.", p.name))
