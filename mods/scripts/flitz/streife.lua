@@ -193,10 +193,28 @@ end
 
 -- ---- Feste Blitzer ----
 local blitz_ruhe, blitz_pruefen, blitz_nah = 0, 0, nil
+-- Blitzerwarner: piept nur, solange du dem Blitzer näher kommst. Die Anzeige dazu malt tacho.lua
+local piep_wann = 0
+local function warne(n, auto, t)
+  local d, v = S.abstand(S.ort(auto), n.p), S.tempo(auto)
+  local alt, seit = n.d, n.t
+  if not alt or t - seit > 2000 then n.d, n.t = d, t return end
+  if t - seit < 350 then return end
+  n.d, n.t = d, t
+  if v < 3 or (alt - d) / ((t - seit) / 1000) < v * .35 or d > D.WARNER.weit then S.blitzwarnung = nil return end
+  S.blitzwarnung = {d = d, schnell = v >= n.limit * D.BLITZER.ab + 1.5, bis = t + 1200}
+  if t < piep_wann then return end
+  for _, s in ipairs(D.WARNER.stufen) do
+    if d < s.ab then piep_wann = t + s.takt_ms break end
+  end
+  vh.audio.play("piep.wav", {volume = D.WARNER.laut})
+end
+
 local function blitzer(auto, t)
+  local warner = K.s.extras.warner == true
   if t > blitz_pruefen then
     blitz_pruefen = t + 1500
-    local o = O.naechster(S.ort(auto), 130, O.blitzer)
+    local o = O.naechster(S.ort(auto), warner and D.WARNER.weit + 60 or 130, O.blitzer)
     if o ~= (blitz_nah and blitz_nah.o) then blitz_nah = o and {o = o, x = o[3], y = o[4]} or nil end
     if blitz_nah and not blitz_nah.p then
       local p = S.ort(auto)
@@ -205,6 +223,7 @@ local function blitzer(auto, t)
     end
   end
   local n = blitz_nah
+  if warner and n and n.p then warne(n, auto, t) else S.blitzwarnung = nil end
   if not n or not n.p or t < blitz_ruhe then return end
   if S.abstand(S.ort(auto), n.p) > D.BLITZER.weit or S.tempo(auto) < n.limit * D.BLITZER.ab + 1.5 then return end
   blitz_ruhe = t + D.BLITZER.pause_s * 1000

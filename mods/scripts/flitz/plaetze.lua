@@ -1,36 +1,16 @@
 -- Orte suchen: nächster Ort, Restaurants, Läden, Punkte auf dem Weg.
-local D, S = require("daten"), require("spiel")
+local S = require("spiel")
 local ORTE = require("orte")
-local O = {kueche = {}, laden = {}, werkstatt = {}, blitzer = {}, tanken = require("tankstellen")}
-for i, o in ipairs(ORTE) do
-  local n = o[1]:lower()
-  if i % D.BLITZER.jeder == 0 then table.insert(O.blitzer, o) end
-  for _, w in ipairs(D.WERKSTATT.muster) do if n:find(w, 1, true) and not n:find("computer") then table.insert(O.werkstatt, o) break end end
-  for _, w in ipairs(D.KUECHE) do if n:find(w) and not n:find("hotel") and not n:find("market") and not n:find("game") then table.insert(O.kueche, o) break end end
-  for _, w in ipairs(D.LADEN) do if n:find(w, 1, true) then table.insert(O.laden, o) break end end
+local LISTEN = require("ortslisten")  -- vorsortiert von quelle/orte_ordnen.lua, damit das Spiel es nicht beim Laden tun muss
+local function hol(name)
+  local l = {}
+  for i, n in ipairs(LISTEN[name]) do l[i] = ORTE[n] end
+  return l
 end
+local O = {kueche = hol("kueche"), laden = hol("laden"), werkstatt = hol("werkstatt"), blitzer = hol("blitzer"), tanken = require("tankstellen")}
+local VIERTEL = hol("viertel")
+for i, o in ipairs(VIERTEL) do VIERTEL[i] = {n = o[2], x = o[3], y = o[4]} end
 
--- Die Viertel mit genug Orten; ihr Punkt ist der Ort, der der Mitte am nächsten liegt
-local VIERTEL = {}
-do
-  local v = {}
-  for _, o in ipairs(ORTE) do
-    local e = v[o[2]] or {n = o[2], x = 0, y = 0, zahl = 0, orte = {}}
-    v[o[2]], e.x, e.y, e.zahl = e, e.x + o[3], e.y + o[4], e.zahl + 1
-    e.orte[e.zahl] = o
-  end
-  for _, e in pairs(v) do
-    if e.zahl >= 5 then
-      local x, y, best, d = e.x / e.zahl, e.y / e.zahl, nil, math.huge
-      for _, o in ipairs(e.orte) do
-        local a = (o[3] - x) ^ 2 + (o[4] - y) ^ 2
-        if a < d then best, d = o, a end
-      end
-      VIERTEL[#VIERTEL + 1] = {n = e.n, x = best[3], y = best[4]}
-    end
-  end
-  table.sort(VIERTEL, function(a, b) return a.n < b.n end)
-end
 -- Viertel zwischen min und max Metern um p, das nächste zuerst
 function O.viertel_um(p, min, max)
   local l = {}

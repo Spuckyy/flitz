@@ -36,6 +36,7 @@ D.EXTRAS = {
   {id = "scheibe", name = "Trennscheibe", preis = 60000, text = "Aggressive Fahrgäste greifen seltener an."},
   {id = "bezuege", name = "Abwischbare Bezüge", preis = 25000, text = "Innenreinigung kostet nur die Hälfte."},
   {id = "snacks", name = "Wasser und Snacks", preis = 1500, stueck = 5, text = "Fünf Portionen. Mehr Trinkgeld, weniger Übelkeit."},
+  {id = "warner", name = "Blitzerwarner", preis = 250000, schalter = true, text = "Piept, wenn du auf einen festen Blitzer zufährst. Je näher, desto schneller."},
 }
 
 -- ---- Fahrer-Abo. preis je Spieltag, an dem du fährst. provision: so viele Punkte weniger behält Flitz, aber nie unter mindestens.
@@ -302,6 +303,8 @@ D.POLIZEI = {takt_s = {100, 220}, sicht = 80, halt_s = 25, pause_s = 180, kontro
   flucht_punkte = 3, alkohol = 50000, mangel = 6000}
 D.PUNKTE = {max = 8, sperre_s = 480, danach = 4, schulung = 12000, abbau = 3, sauber = 5}
 -- ---- Feste Blitzer: jeder so vielte Ort hat einen ----
+-- Der Blitzerwarner aus den Extras. ab: Meter bis zum Blitzer, takt_ms: Pause zwischen zwei Tönen
+D.WARNER = {weit = 320, laut = .45, stufen = {{ab = 90, takt_ms = 400}, {ab = 180, takt_ms = 800}, {ab = 999, takt_ms = 1500}}}
 D.BLITZER = {jeder = 14, weit = 28, ab = 1.15, pause_s = 20}
 
 -- ---- Auto: Tank, Reifen, Bremsen ----

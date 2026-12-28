@@ -1,8 +1,8 @@
 -- Deutsch und Englisch. Im Code steht überall der deutsche Text, englisch.lua kennt zu jedem den englischen.
 -- U("Fahrt mit %s", name) übersetzt den Satz und auch jeden Teil, der selbst ein bekannter Text ist.
 -- Ein Text darf auch eine Liste sein, {"Fahrt mit %s", name}: so wird er gespeichert und erst beim Anzeigen übersetzt.
-local EN = require("englisch")
-local U = {en = false, wahl = "auto", spiel = "en"}  -- wahl: "auto", "de" oder "en". spiel: was das Spiel gerade zeigt
+local EN = {}  -- englisch.lua ist groß und wird erst geladen, wenn jemand Englisch braucht
+local U = {en = false, wahl = "auto", spiel = nil}  -- wahl: "auto", "de" oder "en". spiel: was das Spiel gerade zeigt, nil vor der ersten Frage
 
 -- Englisch schreibt 21% ohne Lücke
 local function ende(t) return U.en and type(t) == "string" and t:find("%d %%") and t:gsub("(%d) %%", "%1%%") or t end
@@ -24,6 +24,7 @@ setmetatable(U, {__call = function(_, ...) return U.text(...) end})
 function U.setze(wahl)
   U.wahl = (wahl == "de" or wahl == "en") and wahl or "auto"
   U.en = (U.wahl == "auto" and U.spiel or U.wahl) == "en"
+  if U.en and not next(EN) then EN = require("englisch") end
 end
 
 -- Fragt das Spiel nach seiner Sprache. Das Spiel meldet den Hash des Kürzels, Deutsch ist joaat("de"). Die 2 gilt für

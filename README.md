@@ -1,10 +1,16 @@
-# Flitz 0.9.3 (beta)
+# Flitz 0.10.2 (beta)
 
 by nukkye
 
 ![App pages, rendered preview](bilder/1-titel.png)
 
 Flitz turns you into a ride-hailing driver. Everything runs through its own app on the in-game phone. The app, all messages and everything passengers say come in English and German. Flitz follows the game's language. You can also pick one yourself in the app: Profile > Settings.
+
+## What's new in 0.10
+- Speed camera alert: buy it once for $2,500 on the page "Extras". On duty it beeps from about 300 m before a fixed speed camera, faster the closer you get. Red means you are too fast. You can switch it off
+- Faster start: Flitz loads in small steps, remembers the game's models and looks up number plates early, so getting into a car should stutter less
+- Regular checks are spread out, so they no longer all run in the same frame
+- ViceHook may still show a "takes ... ms a frame" message while the game loads. That is the loading moment. In a one-minute test after loading, Flitz took 0.03 ms a frame on average
 
 ## What's new in 0.9.3
 - Normal braking never costs stars any more. Only an emergency stop from high speed does, and the first one per ride is free
@@ -61,6 +67,7 @@ Thanks to PNSPlayz for the feedback on gta6-mods.fr!
 - A patrol that has to see you to pull you over: admit it, make an excuse or show your dashcam
 - Licence points, suspended licence, retraining, fixed speed cameras
 - Call the police on passengers who refuse to leave
+- Speed camera alert: an extra that beeps before fixed speed cameras
 
 ## Driver plan and earning more
 - Three driver plans, paid with in-game money only on days you drive: lower commission, included insurance, faster orders. First day free, and the app shows what you paid and saved

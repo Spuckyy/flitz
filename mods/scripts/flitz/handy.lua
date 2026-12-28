@@ -616,9 +616,12 @@ local function seite_extras(y)
   y = titel("Ausstattung", y)
   local k = {}
   for _, x in ipairs(D.EXTRAS) do
-    local hat = x.stueck and K.s.snacks > 0 and U("Noch %d", K.s.snacks) or K.s.extras[x.id] and "Eingebaut"
+    local hat = x.stueck and K.s.snacks > 0 and U("Noch %d", K.s.snacks) or K.s.extras[x.id] and (not x.schalter and "Eingebaut" or K.s.extras[x.id] == true and "Eingeschaltet" or "Ausgeschaltet")
     k[#k + 1] = knopf(x.name, function()
-      if K.s.extras[x.id] then return end
+      if K.s.extras[x.id] then
+        if x.schalter then K.s.extras[x.id] = K.s.extras[x.id] ~= true and true or "aus" K.speichern() end
+        return
+      end
       K.zahle(x.preis, x.name, function(ok, warum)
         if ok then
           if x.stueck then K.s.snacks = K.s.snacks + x.stueck else K.s.extras[x.id] = true end
@@ -885,15 +888,22 @@ local function male_start(n)
   end)
   nimm_auf("logo", male_logo)
 end
+local function bilder()
+  H.logo = H.logo or vh.texture("logo.png")
+  H.kachelbild = H.kachelbild or vh.texture("kachel.png")
+end
+-- Bilder, Ebenen und das Handy kommen nacheinander dran, sonst hält der Start das Spiel in einem einzigen Bild auf
 function H.start()
-  H.logo = vh.texture("logo.png")
-  H.kachelbild = vh.texture("kachel.png")
   H.kachel = vh.phone_app_add(H.APP, SYMBOL)
   if not H.kachel then vh.log(U("keine Kachel auf dem Handy, die App geht mit Bild auf")) end
-  vh.phone.is_open()
-  vh.phone.selected_app()
-  male_start(nil)
-  nimm_auf("handy", H.male)
+  -- Abstand in Bildern, nicht in Millisekunden: hängt das Spiel beim Laden, wären sonst alle auf einmal fällig
+  vh.after(0, function()
+    for _, schritt in ipairs({bilder, function() male_start(nil) end, function() nimm_auf("handy", H.male) end, vh.phone.is_open, vh.phone.selected_app}) do
+      S.bilder_warten(40)
+      schritt()
+    end
+    H.bereit = true
+  end)
   vh.on("phone_select", function(_, e)
     if type(e) == "table" and e.item == START then
       H.daheim = false  -- eine App geht auf, da hat das Logo nichts zu suchen
@@ -905,12 +915,14 @@ function H.start()
   end)
 end
 function H.nachricht(t)
+  bilder()
   nimm_auf("handy", H.male)
   H.sms = vh.phone.text("Flitz", U(t), {seconds = 8, layer = ebene.handy, picture = SYMBOL})
   if H.offen ~= "handy" then vh.phone_app_badge(H.APP, true) end
 end
 
 function H.bild()
+  if not H.bereit then return end
   local auf = vh.phone.is_open()
   H.handy_auf = auf
   local wahl = auf and vh.phone.selected_app() or nil

@@ -24,24 +24,59 @@ end)
 vh.every(100, function()
   if S.ich() then Y.tick(F.online or F.f ~= nil or L.l ~= nil) else Y.zeigt = false end
 end)
-vh.every(2000, function()
+-- Was nur alle zwei Sekunden nötig ist, reihum: nie zwei davon im selben Bild
+local REIHUM = {
+  function() U.pruefe() S.aufraeumen() end,
+  function() S.miss("Flotte", V.tick) end,
+  function() S.miss("Alltag", E.tick, F.online) end,
+  function() S.miss("Markt", M.tick, F.online, F.f ~= nil or L.l ~= nil) end,
+  function() S.miss("Mietwagen", J.tick, F.online) end,
+}
+local dran = 0
+vh.every(2000 // #REIHUM, function()
   if not S.ich() then return end
-  U.pruefe()
-  S.aufraeumen()
-  V.tick()
-  S.miss("Alltag", E.tick, F.online)
-  S.miss("Markt", M.tick, F.online, F.f ~= nil or L.l ~= nil)
-  S.miss("Mietwagen", J.tick, F.online)
+  dran = dran % #REIHUM + 1
+  REIHUM[dran]()
 end)
 vh.after(3000, K.frag_geld)
--- Die Modelle der Fahrgäste schon jetzt nachschlagen, eins nach dem anderen, damit später nichts ruckelt
+-- Die erste Frage nach einem Kennzeichen kostet einmal rund 40 ms. Lieber jetzt an irgendeinem Auto als beim ersten Einsteigen
+vh.after(2000, function()
+  while not H.bereit do vh.wait(200) end
+  S.bilder_warten(40)
+  for _ = 1, 20 do
+    local ich = S.ich()
+    local ok, l = pcall(vh.nearby, "vehicle", ich and S.ort(ich) or {x = 0, y = 0, z = 0}, 150)
+    if ok and l and l[1] then return S.kennzeichen(l[1]) end
+    vh.wait(500)
+  end
+end)
+-- Damit man nachsehen kann, was Flitz wirklich kostet: eine Minute messen, wenn das Laden vorbei ist
+vh.after(30000, function()
+  local function miss(wann)
+    vh.perf("reset")
+    vh.wait(60000)
+    local schnitt, spitze = vh.perf()
+    if schnitt then vh.log(U("Flitz braucht im Schnitt %.2f ms je Bild, höchstens %.1f ms", schnitt, spitze or 0) .. " (" .. U(wann) .. ")") end
+  end
+  miss(F.online and "online" or "offline")
+  while not F.online do vh.wait(5000) end
+  miss("online")
+end)
+-- Die Modelle der Fahrgäste schon jetzt nachschlagen, eins nach dem anderen, damit später nichts ruckelt. Nur beim ersten Mal,
+-- danach stehen die Nummern im Speicher
 vh.after(5000, function()
   local D = require("daten")
-  for _, t in ipairs(D.REIHE) do for _, m in ipairs(D.TYPEN[t].modelle) do S.modellnummer(m[1]) vh.wait(120) end end
-  for _, a in ipairs(D.MIETE.arten) do for _, n in ipairs(a.modelle) do S.modellnummer(n) vh.wait(120) end end
-  for n in pairs(D.BLACK.modelle) do S.modellnummer(n) vh.wait(120) end
-  for _, m in ipairs({D.STREIFE.auto, D.STREIFE.beamte[1], D.STREIFE.beamte[2]}) do S.modellnummer(m) vh.wait(120) end
+  local function hol(name)
+    local bekannt = S.modell_bekannt(name)
+    S.modellnummer(name)
+    if not bekannt then vh.wait(120) end
+  end
+  for _, t in ipairs(D.REIHE) do for _, m in ipairs(D.TYPEN[t].modelle) do hol(m[1]) end end
+  for _, a in ipairs(D.MIETE.arten) do for _, n in ipairs(a.modelle) do hol(n) end end
+  for n in pairs(D.BLACK.modelle) do hol(n) end
+  for _, m in ipairs({D.STREIFE.auto, D.STREIFE.beamte[1], D.STREIFE.beamte[2]}) do hol(m) end
   C.aufwaermen()
+  S.modelle_merken()
 end)
 
 vh.on_frame(function()
@@ -58,6 +93,7 @@ vh.on_unload(function()
   F.entladen()
   J.entladen()
   S.aufraeumen(true)
+  S.modelle_merken()
   K.speichern()
 end)
 vh.log(U("Flitz %s ist da. Handy-App oder Bild auf.", vh.mod.version))

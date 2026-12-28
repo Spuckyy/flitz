@@ -20,6 +20,7 @@ local function hinstellen(m, danach)
     local r = S.strasse_um(ich, 12, 45, 14) or S.strasse_um(ich, 30, 120, 10)
     local k = S.modellnummer(m.name)
     local a = r and k and vh.spawn_vehicle(k, r.pos, r.heading)
+    if r and k and not a then S.modell_fraglich(m.name) end
     if a then
       vh.entity_owner(a, "Flitz")
       vh.vehicle_plate_set(a, m.schild)  -- geht nur sofort, eine Sekunde später zeichnet das Spiel ein eigenes

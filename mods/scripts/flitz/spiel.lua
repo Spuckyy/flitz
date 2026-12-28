@@ -55,27 +55,55 @@ function S.auto()
   if a and vh.native("VEHICLE::GET_PED_IN_VEHICLE_SEAT", a, -1) == ich then return a end
 end
 function S.kennzeichen(a)
-  local t = vh.vehicle_plate(a)
+  local t = S.miss("Kennzeichen", vh.vehicle_plate, a)
   return t and t:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "") or nil
 end
--- vh.model_name und vh.find_model gehen jedes Mal die ganze Modellliste des Spiels durch. Darum wird jede Antwort nur einmal geholt
-local modelle, schluessel = {}, {}
+-- vh.model_name und vh.find_model gehen jedes Mal die ganze Modellliste des Spiels durch. Darum wird jede Antwort nur einmal
+-- geholt und gespeichert, dann ist sie beim nächsten Start schon da. Mit einem neuen ViceHook wird neu gefragt
+local modelle, schluessel, fraglich = {}, {}, {}
+local merk = vh.store.get("modelle", false)
+if type(merk) ~= "table" or merk.stand ~= vh.version() or type(merk.nummern) ~= "table" or type(merk.namen) ~= "table" then
+  merk = {stand = vh.version(), nummern = {}, namen = {}}
+end
+local merk_neu = false
+-- Speichert, was seit dem letzten Mal dazugekommen ist
+function S.modelle_merken()
+  if merk_neu then merk_neu = false vh.store.set("modelle", merk) end
+end
+function S.modell_bekannt(name) return schluessel[name] ~= nil or merk.nummern[name] ~= nil end
 function S.modellnummer(name)
-  if schluessel[name] == nil then schluessel[name] = vh.find_model(name) or false end
+  if schluessel[name] == nil then
+    local k = math.tointeger(tonumber(merk.nummern[name] or "", 16))
+    if not k then
+      k = S.miss("Modellsuche", vh.find_model, name)
+      if k then merk.nummern[name], merk_neu = ("%016x"):format(k), true end
+    end
+    schluessel[name] = k or false
+  end
   return schluessel[name] or nil
+end
+-- Das Spiel konnte ein Modell nicht hinstellen: vielleicht stimmt die gespeicherte Nummer nicht mehr. Einmal neu fragen
+function S.modell_fraglich(name)
+  if fraglich[name] then return end
+  fraglich[name], schluessel[name], merk.nummern[name] = true, nil, nil
 end
 -- schluessel, Name, Klasse ("nein": nicht zulassbar), freie Plätze
 function S.modell(a)
   local k = vh.model_key(a)
   local m = modelle[k]
   if m then return m[1], m[2], m[3], m[4] end
-  local name = vh.model_name(k)
+  local nr = ("%016x"):format(k)
+  local name = merk.namen[nr]
+  if not name then
+    name = S.miss("Modellname", vh.model_name, k)
+    if name then merk.namen[nr], merk_neu = name, true end
+  end
   local plaetze = vh.native("VEHICLE::GET_VEHICLE_MAX_NUMBER_OF_PASSENGERS", a)
   -- Nur bei unbekannten Modellen zählen die Plätze: auch normale Limousinen melden fünf
   local klasse = name and KLASSEN[name] or plaetze >= 6 and "xl" or "standard"
   if plaetze < 1 then klasse = "nein" end
   local schoen = name and name:gsub("_.*", ""):gsub("(%a)(%d)", "%1 %2"):gsub("^%l", string.upper) or "Unbekanntes Modell"
-  modelle[k] = {("%016x"):format(k), schoen, klasse, plaetze}
+  modelle[k] = {nr, schoen, klasse, plaetze}
   return S.modell(a)
 end
 -- Misst einen Arbeitsschritt und schreibt einmal ins Protokoll, wenn er ein Bild spürbar aufhält
@@ -92,6 +120,7 @@ function S.miss(was, fn, ...)
 end
 -- Gibt dem Spiel zwischendurch ein Bild frei. Nur dort möglich, wo gewartet werden darf
 function S.luft_holen() if coroutine.isyieldable() then vh.wait(0) end end
+function S.bilder_warten(n) for _ = 1, n do vh.wait(0) end end
 -- 0 bis 1, der schlechtere Wert aus Karosserie und Motor
 -- GTA VI misst den Motor von 0 bis 1, die Karosserie von 0 bis 1000. Beides wird hier zu 0 bis 1
 local function anteil(v) return math.max(0, math.min(1, v > 1.01 and v / 1000 or v)) end
@@ -181,8 +210,9 @@ end
 -- ---- Figuren ----
 function S.figur(modelle, p, blick)
   for _, name in ipairs(modelle) do
-    local k = S.miss("Modellsuche", S.modellnummer, name)
+    local k = S.modellnummer(name)
     local f = k and vh.spawn_ped(k, p, blick or 0)
+    if k and not f then S.modell_fraglich(name) end
     if f then
       vh.entity_owner(f, "Flitz")
       S.ruhig(f, true)

@@ -123,6 +123,8 @@ return {
 ["Mehr als fünf Autos gehen nicht. Melde erst eins ab."] = "Five cars is the limit. Deregister one first.", ["Anmeldung %s"] = "Registration %s", ["%s ist angemeldet. Du kannst online gehen."] = "%s is registered. You can go online.",
 ["Hauptuntersuchung %s"] = "Inspection of %s", ["Bestanden. Gilt für %d Fahrten."] = "Passed. Valid for %d rides.", ["Geschafft. Du hast noch %s."] = "Done. You now have %s.",
 -- Extras
+["Blitzerwarner"] = "Speed camera alert", ["Piept, wenn du auf einen festen Blitzer zufährst. Je näher, desto schneller."] = "Beeps when you drive towards a fixed speed camera. The closer, the faster.",
+["Eingeschaltet"] = "Switched on", ["Ausgeschaltet"] = "Switched off", ["Blitzer in %d m"] = "Speed camera in %d m",
 ["Ausstattung"] = "Equipment", ["Eingebaut"] = "Installed", ["Trennscheibe"] = "Partition", ["Abwischbare Bezüge"] = "Wipeable seat covers", ["Wasser und Snacks"] = "Water and snacks",
 ["Beweist Abzocke. Flitz ersetzt dir geprellte Fahrten."] = "Proves scams. Flitz pays you back for rides you were cheated on.", ["Aggressive Fahrgäste greifen seltener an."] = "Aggressive passengers attack less often.",
 ["Innenreinigung kostet nur die Hälfte."] = "Interior cleaning costs only half.", ["Fünf Portionen. Mehr Trinkgeld, weniger Übelkeit."] = "Five servings. More tips, less sickness.",
@@ -507,7 +509,8 @@ return {
 ["Glück gehabt. Das Paket hat keiner gesehen."] = "Lucky. Nobody saw the package.",
 ["Mietwagen"] = "Rental car",
 ["Dein Mietwagen"] = "Your rental car",
-["Kennzeichen"] = "Plate",
+["Kennzeichen"] = "Plate", ["Modellname"] = "Model name",
+["Flitz braucht im Schnitt %.2f ms je Bild, höchstens %.1f ms"] = "Flitz takes %.2f ms a frame on average, %.1f ms at most",
 ["Je Spieltag"] = "Per in-game day",
 ["Schaden bisher"] = "Damage so far",
 ["Keiner"] = "None",

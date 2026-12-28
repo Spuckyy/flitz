@@ -33,7 +33,7 @@ local function wagen(l, min, max)
   if not r then return false end
   local k = S.modellnummer(D.STREIFE.auto)
   l.wagen = k and vh.spawn_vehicle(k, r.pos, r.heading)
-  if not l.wagen then return false end
+  if not l.wagen then if k then S.modell_fraglich(D.STREIFE.auto) end return false end
   vh.entity_owner(l.wagen, "Flitz")
   S.versuch(0x6641A3E95C5A9BCF, l.wagen, D.STREIFE.lack)  -- _APPLY_VEHICLE_PRESET_BY_HASH: Polizeilackierung
   l.b1 = S.figur({D.STREIFE.beamte[1], D.STREIFE.ersatz}, r.pos)

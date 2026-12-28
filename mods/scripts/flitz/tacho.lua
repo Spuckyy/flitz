@@ -55,6 +55,24 @@ local function feld(x, y, f)
     vh.draw.text(tostring(Y.schild(Y.limit)), sx + w / 2 * f, sy + .017, .027, DUNKEL, 1)
   end
 end
+-- Der Blitzerwarner, eine Zeile über dem Feld
+local warnebene, warninhalt
+local function warnung(x, y, f)
+  local b = S.blitzwarnung
+  if not b or S.zeit() > b.bis then return end
+  local t = U("Blitzer in %d m", b.d // 10 * 10)
+  local neu = t .. tostring(b.schnell) .. f
+  if neu ~= warninhalt then
+    local l = vh.layer_begin(warnebene)
+    if not l then return end
+    warnebene, warninhalt = l, neu
+    local grund = b.schnell and ROT or GELB
+    vh.draw.gradient(x, y - .050, BREIT * f, .042, grund, grund, false, .012)
+    vh.draw.text(t, x + BREIT / 2 * f, y - .042, .023, DUNKEL, 1)
+    vh.layer_end()
+  end
+  vh.draw.layer(warnebene)
+end
 local ebene, inhalt
 local tausch = nil  -- Breite der Zahl, damit die Einheit direkt dahinter steht
 function Y.bild(verdeckt)
@@ -62,6 +80,7 @@ function Y.bild(verdeckt)
   local w, h = vh.screen()
   local f = w and h / w or 9 / 16
   local x, y = 1 - (BREIT + RAND) * f, 1 - HOCH - RAND
+  warnung(x, y, f)
   local neu = (Y.strasse or "") .. "|" .. (Y.limit and Y.schild(Y.limit) or "") .. "|" .. tostring(U.en) .. f
   if neu ~= inhalt then
     local l = vh.layer_begin(ebene)
