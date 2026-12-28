@@ -6,11 +6,14 @@ by nukkye
 
 Flitz turns you into a ride-hailing driver. Everything runs through its own app on the in-game phone. The app, all messages and everything passengers say come in English and German. Flitz follows the game's language. You can also pick one yourself in the app: Profile > Settings.
 
-## What's new in 0.10
-- Speed camera alert: buy it once for $2,500 on the page "Extras". On duty it beeps from about 300 m before a fixed speed camera, faster the closer you get. Red means you are too fast. You can switch it off
+## What's new in 0.10.2
 - Faster start: Flitz loads in small steps, remembers the game's models and looks up number plates early, so getting into a car should stutter less
 - Regular checks are spread out, so they no longer all run in the same frame
 - ViceHook may still show a "takes ... ms a frame" message while the game loads. That is the loading moment. In a one-minute test after loading, Flitz took 0.03 ms a frame on average
+- Fixed: one German word in the English settings page
+
+## What's new in 0.10.0
+- Speed camera alert: buy it once for $2,500 on the page "Extras". On duty it beeps from about 300 m before a fixed speed camera, faster the closer you get. Red means you are too fast. You can switch it off
 
 ## What's new in 0.9.3
 - Normal braking never costs stars any more. Only an emergency stop from high speed does, and the first one per ride is free
