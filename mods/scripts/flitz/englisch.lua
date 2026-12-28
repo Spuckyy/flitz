@@ -341,7 +341,7 @@ return {
 ["%s entfernt"] = "%s away",
 ["Automatisch annehmen"] = "Auto-accept",
 ["Dann musst du beim Fahren nicht aufs Handy schauen."] = "So you don't have to look at your phone while driving.",
-["Aus"] = "Off",
+["Aus"] = "Off", ["An"] = "On",
 ["Du entscheidest jedes Mal"] = "You decide every time",
 ["Nur gute Fahrten"] = "Good rides only",
 ["Ab %s und %s Sternen"] = "From %s and %s stars",
