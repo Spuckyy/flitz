@@ -135,6 +135,12 @@ function S.zustand(a)
 end
 function S.karosserie(a) return anteil(vh.native("VEHICLE::GET_VEHICLE_BODY_HEALTH", a)) * 1000 end
 
+-- Repariert Blech und Motor. -> ob das Auto danach heil ist
+function S.reparieren(a)
+  S.versuch("VEHICLE::SET_VEHICLE_FIXED", a)
+  return S.zustand(a) >= .9
+end
+
 -- Ein Mietwagen gehört dir: offen und nicht geklaut
 function S.eigenes_auto(a)
   S.versuch("VEHICLE::SET_VEHICLE_DOORS_LOCKED", a, 1)
@@ -170,6 +176,18 @@ function S.regen()
   return ok and REGEN[a:u32(0)] == true
 end
 
+-- Zwischensequenz, Karte, Menü, Laden: dann soll nichts zu sehen sein und nichts Gas geben. Fragt höchstens zweimal je Sekunde
+local naechste_lage, still = 0, false
+function S.still()
+  local t = S.zeit()
+  if t >= naechste_lage or naechste_lage - t > 1000 then
+    naechste_lage = t + 500
+    local z = vh.game_state()
+    still = z and (z.cutscene or z.dead or z.loading or z.faded_out or z.map or z.pause_menu or z.switching or z.shop_menu) or false
+  end
+  return still
+end
+
 -- ---- Straßen ----
 S.strasse = nav.road
 function S.gehweg(p, max) return S.miss("Gehwegsuche", nav.pavement, p, max) end
@@ -185,12 +203,28 @@ function S.strasse_um(p, min, max, versuche, passt)
     end
   end
 end
+-- Der Name zu einer Straßennummer, gemerkt. Die ersten 40 stehen im Protokoll, damit man sieht, was das Spiel wirklich liefert
+local strassen, gezaehlt = {}, 0
+local function name_zu(h, p)
+  if strassen[h] == nil then
+    local t = vh.text_label_get(h)
+    t = t and t:gsub("~.-~", ""):gsub("^%s+", ""):gsub("%s+$", "")
+    strassen[h] = t and t ~= "" and #t < 80 and t or false
+    gezaehlt = gezaehlt + 1
+    if gezaehlt <= 40 then vh.log(U("Straße %08X bei %.0f, %.0f: %s", h, p.x, p.y, strassen[h] or "-")) end
+  end
+  return strassen[h] or nil
+end
+local ohne = false
 function S.strassenname(p)
   local a, b = vh.buffer(16), vh.buffer(16)
   if not pcall(vh.native, "PATHFIND::GET_STREET_NAME_AT_COORD", p, a, b) then return nil end
   local h = a:u32(0)
-  local t = h ~= 0 and vh.text_label_get(h)
-  if t and t ~= "" and #t < 60 then return t end
+  if h ~= 0 then return name_zu(h, p) end
+  if not ohne then
+    ohne = true
+    vh.log(U("Straße ohne Namen bei %.0f, %.0f", p.x, p.y))
+  end
 end
 
 -- ---- Karte ----

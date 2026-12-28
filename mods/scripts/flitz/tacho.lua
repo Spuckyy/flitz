@@ -1,6 +1,6 @@
 -- Unten rechts beim Fahren: Straße, Tempolimit und Geschwindigkeit.
 -- Das Feld ist ein fertiges Bild und wird nur bei neuer Straße oder neuem Limit gemalt. Je Bild kommen nur Zahl und Balken dazu.
-local S, K, B, U = require("spiel"), require("konto"), require("fahrstil"), require("sprache")
+local S, K, B, U, G = require("spiel"), require("konto"), require("fahrstil"), require("sprache"), require("strasse")
 local Y = {zeigt = false, strasse = nil, limit = nil, v = 0}
 local TINTE, GELB, WEISS, GRAU, ROT = 0x1B2333EB, 0xF7B91EFF, 0xFFFFFFFF, 0xB9C2D3FF, 0xFF6B52FF
 local SPUR, DUNKEL = 0xFFFFFF2E, 0x1B2333FF
@@ -11,28 +11,15 @@ function Y.einheit() return K.s.mph and "mph" or "km/h" end
 function Y.zahl(v) return math.floor(v * (K.s.mph and 2.23694 or 3.6) + .5) end
 function Y.schild(v) return (Y.zahl(v) + 2) // 5 * 5 end  -- Schilder zeigen nur Fünferschritte
 
-local naechste_strasse, naechste_lage, still = 0, 0, false
 -- Zehnmal in der Sekunde. dienst: ob du gerade für Flitz unterwegs bist
 function Y.tick(dienst)
   Y.zeigt = false
-  if K.s.tacho == "aus" or K.s.tacho ~= "immer" and not dienst then return end
+  if K.s.tacho == "aus" or K.s.tacho ~= "immer" and not dienst and not S.tempomat then return end
   local auto = S.auto()
-  if not auto then return end
-  local t = S.zeit()
-  if t >= naechste_lage or naechste_lage - t > 1000 then
-    naechste_lage = t + 500
-    local z = vh.game_state()
-    still = z and (z.cutscene or z.dead or z.loading or z.faded_out or z.map or z.pause_menu or z.switching or z.shop_menu) or false
-  end
-  if still then return end
+  if not auto or S.still() then return end
   Y.v = S.tempo(auto)
-  if t >= naechste_strasse or naechste_strasse - t > 5000 then
-    naechste_strasse = t + 1200
-    local p = S.ort(auto)
-    local v, bekannt = B.limit(p)
-    Y.limit = bekannt and v or nil
-    Y.strasse = S.strassenname(p) or nil
-  end
+  G.tick(auto)
+  Y.limit, Y.strasse = G.limit, G.name or G.ersatz
   Y.zeigt = true
 end
 
@@ -91,12 +78,13 @@ function Y.bild(verdeckt)
   end
   vh.draw.layer(ebene)
   -- Rot heißt: ab hier zählt es als zu schnell. Gelb heißt: über dem Schild, aber noch geduldet
-  local v, limit = Y.v, Y.limit
-  local farbe = limit and (v > B.grenze(limit) and ROT or v > limit + 1 and GELB) or WEISS
+  local v, limit, c = Y.v, Y.limit, S.tempomat
+  local farbe = limit and (v > B.grenze(limit) and ROT or v > (c and math.max(c.ziel, limit) or limit) + 1 and GELB) or WEISS
   local zahl = tostring(Y.zahl(v))
   if not tausch or tausch.t ~= zahl or tausch.f ~= f then tausch = {t = zahl, f = f, w = vh.text_width(zahl, .044, 0)} end
   local zx = x + LUFT * f
   vh.draw.text(zahl, zx, y + .041, .044, farbe)
+  if c then vh.draw.text(U(c.halten and "Tempomat %d" or "Höchstens %d", Y.zahl(c.ziel)), zx + tausch.w + .007 * f, y + .046, .015, c.an and GELB or GRAU) end
   vh.draw.text(Y.einheit(), zx + tausch.w + .007 * f, y + .063, .018, GRAU)
   local b = (BREIT - LUFT * 3 - .050) * f
   vh.draw.rect(zx, y + .096, b, .004, SPUR)

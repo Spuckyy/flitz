@@ -1,6 +1,6 @@
 -- Mietwagen von Flitz: ein Auto je Spieltag, an dem du fährst. Es steht als Eintrag mit miete = true in K.s.autos.
 local D, W, S, K, A, U = require("daten"), require("wirtschaft"), require("spiel"), require("konto"), require("karte"), require("sprache")
-local E = require("alltag")
+local E, Q = require("alltag"), require("versicherung")
 local J = {auto = nil, kommt = false}  -- auto: der Wagen in der Welt, solange es ihn gibt
 
 function J.art(id) for _, a in ipairs(D.MIETE.arten) do if a.id == id then return a end end end
@@ -112,10 +112,11 @@ function J.zurueck(fn)
   if not K.s.miete then return end
   if E.arbeitet() then return fn(false, "Bring erst zu Ende, was gerade läuft.") end
   merke_zustand()
-  local cent = J.schaden()
+  local ganz = J.schaden()
+  local cent = Q.melde(ganz)
   if cent > 0 then K.bussgeld("Schaden am Mietwagen", cent) end
   beende()
-  fn(true, cent > 0 and U("Zurückgegeben. Der Schaden kostet %s.", W.geld(cent)) or "Zurückgegeben. Danke!")
+  fn(true, cent > 0 and U("Zurückgegeben. Der Schaden kostet %s.", W.geld(cent)) or ganz > 0 and "Zurückgegeben. Den Schaden zahlt deine Versicherung." or "Zurückgegeben. Danke!")
 end
 
 -- Ein neuer Spieltag, an dem du fährst, kostet wieder Miete

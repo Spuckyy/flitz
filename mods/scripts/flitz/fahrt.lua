@@ -3,6 +3,7 @@ local D, W, S, K, A, P = require("daten"), require("wirtschaft"), require("spiel
 local B, O, G, T, X, L = require("fahrstil"), require("plaetze"), require("gaeste"), require("ziele"), require("faelle"), require("liefern")
 local C, E, U, N, M = require("streife"), require("alltag"), require("sprache"), require("abo"), require("markt")
 local Y, J = require("tacho"), require("miete")
+local Q, R = require("versicherung"), require("abend")
 local F = {online = false, angebot = nil, f = nil, grund = nil}
 local naechstes = 0        -- wann die nächste Bestellung kommt
 local STEHT = 1.2          -- langsamer als das zählt als angehalten, m/s
@@ -26,7 +27,7 @@ end
 local function plane()
   local n = W.nachfrage(S.stunde(), S.wochentag(), false)
   local gut = W.grenze(K.schnitt() - 3.5, .3, 1.4)
-  naechstes = S.zeit() + (12 + math.random() * 30) * 1000 / (n + .35) / gut / (N.hat("schneller") or 1)
+  naechstes = S.zeit() + (12 + math.random() * 30) * 1000 / (n + .35) / gut / (N.hat("schneller") or 1) / R.schneller()
 end
 function F.geh_online()
   local warum = K.einwand(S.auto())
@@ -34,18 +35,8 @@ function F.geh_online()
   J.tag()
   warum = K.einwand(S.auto())  -- vielleicht war das Geld für den Mietwagen weg
   if warum then return hinweis(warum) end
-  local heute = S.datum()
   N.tag()
-  if K.s.versichert ~= heute and N.hat("versicherung") then
-    K.s.versichert = heute
-    N.spart(D.GEBUEHR.versicherung)
-    K.speichern()
-  elseif K.s.versichert ~= heute then
-    K.s.versichert = heute
-    K.s.guthaben, K.s.ausgaben = K.s.guthaben - D.GEBUEHR.versicherung, K.s.ausgaben + D.GEBUEHR.versicherung
-    K.buche("Tagesversicherung", -D.GEBUEHR.versicherung)
-    K.speichern()
-  end
+  Q.tag()
   F.online = true
   naechstes = S.zeit() + math.random(4, 10) * 1000
 end
@@ -83,9 +74,10 @@ local function frei(auto) return not (F.f or F.angebot or L.l) and S.auto() == a
 function F.essen_angebot()
   local auto = S.auto()
   local _, auf = F.lage()
-  local a = L.suche(S.ort(S.ich()), auf)
+  local eil = K.s.modus == "eil"
+  local a = (eil and L.suche_eil or L.suche)(S.ort(S.ich()), auf)
   if not a or not frei(auto) then return false end
-  return biete(a, "Essen ausliefern")
+  return biete(a, eil and "Eilkurier" or "Essen ausliefern")
 end
 
 -- Wer bestellt: jemand Neues, aber niemand von der Sperrliste
@@ -104,10 +96,14 @@ end
 function F.neues_angebot(typ, extra)
   local ich = S.ort(S.ich())
   local flug = extra == "flughafen"
-  local r = flug and S.strasse_um(ich, 20, 100, 14) or S.strasse_um(ich, 140, 420, 14) or S.strasse_um(ich, 60, 200, 8)
+  -- Beim Großen Abend geht es zum Ort hin, von dort weg oder erst mal näher heran
+  local abend = not typ and not extra and R.auftrag(ich) or nil
+  local dort = abend and {x = abend.e.x, y = abend.e.y, z = ich.z}
+  if abend then typ = abend.typ end
+  local r = flug and S.strasse_um(ich, 20, 100, 14) or abend and abend.wie == "weg" and S.strasse_um(dort, 20, 220, 14) or S.strasse_um(ich, 140, 420, 14) or S.strasse_um(ich, 60, 200, 8)
   if not r then return false end
   if flug then typ = S.wahl({"tourist", "tourist", "eilig", "normal"}) end
-  local ziel = flug and O.zwischen(r.pos, 2600, 6500) or M.richtung_ziel(r.pos) or ziel_ab(r.pos)
+  local ziel = flug and O.zwischen(r.pos, 2600, 6500) or abend and abend.wie == "hin" and {abend.e.n, abend.e.v, dort.x, dort.y} or abend and abend.wie == "her" and O.richtung(r.pos, dort) or not abend and M.richtung_ziel(r.pos) or ziel_ab(r.pos)
   if not ziel then return false end
   local auto = S.auto()
   local e = auto and K.eintrag(auto)
@@ -124,12 +120,17 @@ function F.neues_angebot(typ, extra)
   local _, auf = F.lage()
   local gefragt
   auf, gefragt = M.aufschlag(auf, r.pos)
+  if abend and abend.wie ~= "her" then
+    auf, gefragt = R.aufschlag(auf, abend.wie), false
+    a.abend = {tag = abend.e.tag, art = abend.e.art, spruch = abend.spruch, froh = abend.froh}
+    a.zusatz = U(abend.wie == "hin" and "%s, alle wollen hin" or "%s, alle wollen heim", U(R.name(abend.e)))
+  end
   local art = D.TYPEN[a.typ]
   a.heikel = art.heikel ~= nil
   if a.heikel then a.zusatz = U("%s, Ärger möglich", art.heikel) elseif a.typ == "vip" then a.zusatz = "Doppelter Preis, Fehler zählen doppelt" end
   if not flug and not a.zusatz then a.zusatz = gefragt and "Gefragtes Viertel" or K.s.richtung and U("Richtung %s", K.s.richtung.n) or nil end
   local ende = {x = ziel[3], y = ziel[4]}
-  local strecke, titel = S.abstand(ende, r.pos), stamm and "Stammgast" or a.heikel and "Heikle Fahrt" or a.typ == "vip" and "Flitz Black" or flug and "Flughafenfahrt" or "Neue Fahrt"
+  local strecke, titel = S.abstand(ende, r.pos), stamm and "Stammgast" or a.abend and "Großer Abend" or a.heikel and "Heikle Fahrt" or a.typ == "vip" and "Flitz Black" or flug and "Flughafenfahrt" or "Neue Fahrt"
   if flug then a.zusatz = U("Vom Flughafen, %s Zuschlag", W.geld(D.FLUGHAFEN.zuschlag)) end
   S.luft_holen()
   -- Zwischenstopp oder zweiter Fahrgast, nur mit umgänglichen Leuten
@@ -233,6 +234,9 @@ local function abrechnung(f, art)
     if f.stamm and r.sterne >= 4 and r.trinkgeld == 0 and math.random() < .6 then  -- wer dich mag, gibt öfter was
       r.trinkgeld = math.max(100, math.floor(f.preis * .15 / 100 + .5) * 100)
     end
+    if f.abend and f.abend.froh and r.sterne >= 4 and r.trinkgeld == 0 and math.random() < D.ABEND.froh then  -- der Sieg macht großzügig
+      r.trinkgeld = math.max(100, math.floor(f.preis * .15 / 100 + .5) * 100)
+    end
     if f.typ == "junkie" and math.random() < .2 then
       r.geplatzt = true
       r.ersatz = (K.s.extras.kamera or N.hat("schutz")) and r.preis or r.preis // 2 // 100 * 100
@@ -327,7 +331,7 @@ local function schluss(art)
   T.nach_fahrt(f, r)
   X.nach_fahrt(f, r)
   E.nach_fahrt(f, r, f.eintrag and f.eintrag.klasse or "standard")
-  local serie = M.nach_fahrt(art)
+  local serie, abend = M.nach_fahrt(art), R.nach_fahrt(f, r)
   K.speichern()
   F.letzte = r
   local zeilen = {r.trinkgeld > 0 and U("%s mit %s Trinkgeld", W.geld(r.summe), W.geld(r.trinkgeld)) or W.geld(r.summe)}
@@ -337,6 +341,7 @@ local function schluss(art)
   if art == "storno" then zeilen[#zeilen + 1] = U(r.ersatz > 0 and "Dein Einspruch gegen die Stornierung war erfolgreich." or "Dein Einspruch wurde abgelehnt. Eine Dashcam hätte geholfen.") end
   if f.eintrag and f.eintrag.hu <= 0 then zeilen[#zeilen + 1] = U("Die Hauptuntersuchung ist fällig.") end
   if serie then zeilen[#zeilen + 1] = serie end
+  if abend then zeilen[#zeilen + 1] = abend end
   if gast then zeilen[#zeilen + 1] = gast end
   hinweis(table.concat(zeilen, " "))
   folgen(f.eintrag, rang)
@@ -838,6 +843,7 @@ function PHASE.einsteigen(f, t)
     local g = f.stamm
     if g and g.mangel then return S.sag(f.name, U("Hallo wieder! Heute aber ohne %s, ja?", D.OHNE[g.mangel])) end
     if g then return sagt(f, "stamm") end
+    if f.abend then return S.sag(f.name, R.spruch(f), 6) end
     return sagt(f, "hallo")
   end
   if S.abstand(S.ort(f.auto), S.ort(f.ped)) > 25 then  -- losgefahren, bevor er drin war
@@ -996,7 +1002,7 @@ function C.verboten()
   local f = F.f
   F.geh_offline()
   A.melde(U("Dein Schein ist für %d Minuten gesperrt. Solange darfst du niemanden fahren.", math.ceil(K.s.sperre / 60)))
-  if L.l and L.l.art == "essen" then L.absagen("Ohne Schein darfst du nicht weiter liefern.") end
+  if L.l and L.l.art ~= "fund" then L.absagen("Ohne Schein darfst du nicht weiter liefern.") end
   if f and f.phase == "unterwegs" and not f.storniert then
     f.will_raus = S.zeit()
     S.ziel_weg()
@@ -1042,7 +1048,7 @@ local function schritt(t)
   if auto and K.einwand(auto) then return F.geh_offline(K.einwand(auto)) end
   -- Am Flughafen stellt man sich an und bekommt dafür lange Fahrten
   local flug
-  if auto and K.s.modus ~= "essen" and K.schnitt() >= D.SCHLECHT then
+  if auto and K.s.modus == "fahrt" and K.schnitt() >= D.SCHLECHT then
     flug = E.schlange_tick(t, S.ort(auto), S.tempo(auto) < STEHT)
     if E.schlange then
       A.zeile = {"Warteschlange am Flughafen", E.schlange.vor > 0 and U("Vor dir: %d", E.schlange.vor) or "Du bist als Nächstes dran"}
@@ -1051,10 +1057,14 @@ local function schritt(t)
     end
   end
   if C.lauf then return end
+  if auto and not A.zeile then
+    local wo, weit = R.hinweg(S.ort(auto))
+    if wo then A.zeile = {U("Großer Abend: %s", wo), U("Fahr hin, %s", W.strecke(weit))} end
+  end
   if t > naechstes and auto and not A.karte and not sucht then
     sucht = true
     vh.after(0, function()
-      local ok, gefunden = pcall(K.s.modus == "essen" and F.essen_angebot or F.neues_angebot, nil, flug and "flughafen" or nil)
+      local ok, gefunden = pcall(K.s.modus ~= "fahrt" and F.essen_angebot or F.neues_angebot, nil, flug and "flughafen" or nil)
       sucht = false
       if not ok then vh.log(U("Bestellung: %s", tostring(gefunden))) end
       if not F.online and F.angebot then F.geh_offline() end
@@ -1070,7 +1080,7 @@ function F.tick()
   if C.lauf then A.zeile = {C.zeile(t)} end
   if (F.online or F.f or L.l) and not S.gesucht() then
     local f = F.f
-    C.tick(t, S.auto(), f and f.phase == "unterwegs" or L.l and L.l.art == "essen" and L.l.phase == "bringen")
+    C.tick(t, S.auto(), f and f.phase == "unterwegs" or L.l and L.l.art ~= "fund" and L.l.phase == "bringen")
   elseif C.streife and not C.lauf then
     C.streife_weg()
   end

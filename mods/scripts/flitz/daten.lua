@@ -414,4 +414,65 @@ D.GESPRAECH = {
   kurier = {{"Willst du wissen, was da drin ist?", {"Nein, geht mich nichts an", 1}, {"Ein Geschenk?", 0}, {"Mach mal auf", -1}}},
 }
 D.KOMMENTAR.gespraech = {"Der Fahrer hat einen seltsamen Humor.", "Unfreundlich. Ich wollte nur reden."}
+
+-- ---- Großer Abend: Spiele, Konzerte und Clubnächte rund um echte Orte ----
+-- Namen genau wie in orte.lua. Nach einer Änderung quelle/orte_ordnen.lua aufrufen
+D.ABENDORTE = {
+  stadion = {"Allied Crystal Stadium", "Capri City Jackals Stadium", "Sahara Arena", "Fleeca Field", "Belville Baseball Field", "Boone Speedway", "Gellhorn International Raceway", "Ambrosia Rodeo"},
+  konzert = {"Genesis Harlan Concert Hall", "Galina Ballet Opera House", "Capri Concert Hall", "Melody Theater", "Spire Theatre", "Trinity Theater", "Cellerica Conference Hall"},
+  club = {"Malibu", "Elements Bar & Lounge", "Laurie's Cocktail Lounge", "Crystal Beach Club", "The Shore Club", "Rosa's Cocktail Bar", "The Atoll Bar & Grill", "Merlin's Palace Casino", "Kowaachobee Hotel & Casino",
+    "Wild Goat Tavern", "The Thirsty Wolf", "Tiki Bar", "Back Paddlers Raw Bar", "Jacob's Tavern Bar"},
+}
+-- hin: in diesen Stunden wollen alle dorthin, weg: danach wollen alle heim (25 ist ein Uhr nachts). gaeste: wer dann einsteigt
+-- chance: wie oft unter der Woche etwas los ist, am Wochenende immer. stufen: Fahrten und Prämie
+D.ABEND = {chance = .6, weit = 7000, nah = 350, faktor = {hin = 1.4, weg = 1.8}, hoechstens = 2.5, schneller = 2.5, flotte = 1.25, froh = .5,
+  stufen = {{2, 4000}, {4, 10000}, {7, 25000}}, arten = {
+  stadion = {name = "Großes Spiel", hin = {17, 20}, weg = {22, 25}, gaeste = {hin = {"normal", "normal", "tourist", "betrunken"}, gewonnen = {"normal", "betrunken", "betrunken", "tourist"}, verloren = {"normal", "betrunken", "aggressiv"}}},
+  konzert = {name = "Konzert", hin = {18, 20}, weg = {22, 25}, gaeste = {hin = {"normal", "normal", "tourist", "eilig"}, weg = {"normal", "normal", "tourist", "betrunken"}}},
+  club = {name = "Clubnacht", hin = {21, 24}, weg = {26, 29}, gaeste = {hin = {"normal", "tourist", "betrunken"}, weg = {"betrunken", "betrunken", "normal", "aggressiv"}}},
+}}
+D.ABENDSPRUCH = {
+  stadion = {hin = {"Zum Stadion! Heute gewinnen wir.", "Schaffen wir es noch vor dem Anpfiff?"}, gewonnen = {"Gewonnen! Hast du das gehört? Wir haben gewonnen!", "Was für ein Spiel! Heute zahle ich gern."},
+    verloren = {"Frag nicht, wie es ausging.", "Der Schiri war blind. Fahr einfach."}},
+  konzert = {hin = {"Ich habe seit Monaten auf dieses Konzert gewartet!", "Vorne an der Bühne, das ist der Plan."}, weg = {"Ich höre immer noch alles gedämpft.", "Die Zugabe war das Beste!"}},
+  club = {hin = {"Heute wird getanzt!", "Stehe ich auf der Gästeliste? Gleich wissen wir es."}, weg = {"Meine Füße! Bitte einfach nur nach Hause.", "Der DJ hat den ganzen Laden zerlegt."}},
+}
+
+-- ---- Versicherung. preis je Spieltag, an dem du fährst. flotte: dazu für jeden angestellten Fahrer. anteil: so viel zahlst du selbst ----
+D.VERSICHERUNG = {
+  {id = "basis", name = "Haftpflicht", preis = D.GEBUEHR.versicherung, flotte = 0, anteil = 1, text = "Pflicht für alle. Eigene Schäden zahlst du selbst."},
+  {id = "teil", name = "Teilkasko", preis = 4500, flotte = 800, anteil = .5, panne = true, text = "Zahlt die Hälfte: Reparatur, Mietwagen und Unfälle der Flotte. Pannendienst gratis."},
+  {id = "voll", name = "Vollkasko", preis = 7500, flotte = 1500, anteil = 0, panne = true, innen = true, text = "Zahlt alles: Reparatur, Mietwagen, Unfälle der Flotte, Pannendienst und Innenreinigung."},
+}
+-- rabatt: je schadenfreiem Tag, höchstens stufen-mal. Ein Schaden kostet zurueck Stufen. reparatur: so viel kostet ein Totalschaden
+D.KASKO = {rabatt = .05, stufen = 6, zurueck = 2, reparatur = 80000, ab = .95}
+
+-- ---- Eigene Firma ----
+D.FIRMA = {preis = 100000, fahrten = 20, schnitt = 4.2, namen = {"Sunset Rides", "Vice Shuttle", "Leonida Limo", "Flamingo Cars", "Blue Wave Taxi"},
+  stufen = {
+    {name = "Garage", preis = 0, autos = 2, kosten = 2000, text = "Platz für 2 Firmenwagen und 1 Auftrag."},
+    {name = "Hof mit Werkstatt", preis = 250000, autos = 4, kosten = 5000, service = true, text = "Platz für 4 Firmenwagen und 2 Aufträge. Untersuchungen gratis."},
+    {name = "Zentrale", preis = 600000, autos = 8, kosten = 11000, service = true, mehr = .15, text = "Platz für 8 Firmenwagen und 3 Aufträge. Alle Fahrer nehmen 15 % mehr ein."},
+  },
+  wagen = {{name = "Primo", klasse = "standard", preis = 60000}, {name = "Tailgater", klasse = "komfort", preis = 80000}, {name = "Vivanite", klasse = "xl", preis = 100000}},
+  verkauf = .5, ruf = 3,
+  -- fahrer: so viele müssen jeden Tag fahren. lohn: je Tag. ruf: ab diesem Ruf fragt der Kunde an
+  kunden = {
+    {name = "Hotel am Strand", fahrer = 1, tage = 3, lohn = 4000, ruf = 0}, {name = "Zahnarztpraxis", fahrer = 1, tage = 4, lohn = 4500, ruf = 0}, {name = "Privatklinik", fahrer = 1, tage = 5, lohn = 5500, ruf = 3},
+    {name = "Nachtclub", fahrer = 2, tage = 3, lohn = 10000, ruf = 3.2}, {name = "Filmcrew", fahrer = 2, tage = 4, lohn = 13000, ruf = 3.6}, {name = "Reederei", fahrer = 3, tage = 5, lohn = 21000, ruf = 4},
+    {name = "Flughafen", fahrer = 4, tage = 5, lohn = 32000, ruf = 4.3},
+  }}
+
+-- ---- Eilkurier. tempo: Meter je Sekunde, die man schaffen muss, luft: Sekunden dazu. heil: wie stark ein Patzer der Ware schadet ----
+-- eil: Zuschlag, wenn noch so viel von der Zeit übrig ist. spaet: je angefangene 20 Sekunden zu spät geht so viel vom Preis ab
+D.EIL = {grund = 900, km = 1000, rest = .25, zuschlag = .3, spaet = .15, mindestens = .3, waren = {
+  {name = "Dokumente", faktor = 1, tempo = 11, luft = 45, heil = 0}, {name = "Blumen", faktor = 1.1, tempo = 10, luft = 55, heil = 1}, {name = "Elektronik", faktor = 1.3, tempo = 10, luft = 50, heil = .8},
+  {name = "Hochzeitstorte", faktor = 1.5, tempo = 9, luft = 60, heil = 1.4}, {name = "Blutkonserven", faktor = 1.7, tempo = 12, luft = 40, heil = .6, klinik = true}}}
+D.KLINIK = {"medical center", "clinic", "blood center", "pharmacy"}
+for k, v in pairs({
+  eil_top = {"Schneller als gedacht. Danke!", "Kurier mit Bleifuß, Ware heil. Perfekt."},
+  eil_matsch = {"Das Paket sah schlimm aus.", "Angekommen ja, heil nein."},
+  eil_spaet = {"Eilkurier? Das war eher ein Spaziergang."},
+  eil_weg = {"Meine Sendung kam nie an."},
+}) do D.KOMMENTAR[k] = v end
 return D

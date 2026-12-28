@@ -3,7 +3,7 @@ local D, W, S, U = require("daten"), require("wirtschaft"), require("spiel"), re
 local K = {}
 
 local function leer() return {schein = false, autos = {}, guthaben = 0, vorschuss = 0, bewertungen = {}, fahrten = 0, verdient = 0, ausgaben = 0, verlauf = {},
-  extras = {}, snacks = 0, gaeste = {}, gesperrt = {}, filter = {}, ziele = {}, funde = {}, bewerber = {}, modus = "fahrt", sprache = "auto", punkte = 0, sperre = 0, sauber = 0, blitzer = {}, termine = {}, woche = {}, abo = false, probe = false, richtung = false, miete = false, black = true, heikel = true, richtungen = {}, serie = 0, annehmen = "aus", tacho = "dienst", mph = false, tage = {}, muede = 0, neuteile = false, angenommen = 0, abgelehnt = 0, raus = {}, start = D.START, schlecht = false, versichert = "", tag = {datum = "", umsatz = 0, fahrten = 0}} end
+  extras = {}, snacks = 0, gaeste = {}, gesperrt = {}, filter = {}, ziele = {}, funde = {}, bewerber = {}, modus = "fahrt", sprache = "auto", punkte = 0, sperre = 0, sauber = 0, blitzer = {}, termine = {}, woche = {}, abo = false, probe = false, richtung = false, miete = false, black = true, heikel = true, richtungen = {}, serie = 0, annehmen = "aus", tacho = "dienst", tempomat = "aus", tempo_plus = 5, mph = false, tage = {}, muede = 0, neuteile = false, angenommen = 0, abgelehnt = 0, raus = {}, betrieb = false, police = {id = "basis", heute = "", frei = 0}, abend = {}, start = D.START, schlecht = false, versichert = "", tag = {datum = "", umsatz = 0, fahrten = 0}} end
 K.s = vh.store.get("stand", {})
 -- Fehlt ein Feld oder steht von einer alten Version etwas anderes darin (gesperrt war bis 0.2 Ja/Nein, heute eine Liste), gilt der Anfangswert.
 -- Felder, die mit Ja/Nein anfangen, dürfen später etwas anderes enthalten, zum Beispiel das Abo.
@@ -92,7 +92,7 @@ end
 function K.pleite() return K.s.vorschuss > 0 or K.s.guthaben < D.KONTO.pleite end
 -- Das bleibt auch nach einem Neuanfang: Einstellungen, Punkte, Sperren und was heute schon bezahlt oder verbraucht ist
 local BLEIBT = {}
-for w in ("sprache tacho mph black heikel annehmen filter gesperrt raus start punkte sperre sauber blitzer probe versichert richtungen muede neuteile"):gmatch("%a+") do BLEIBT[w] = true end
+for w in ("sprache tacho mph black heikel annehmen filter gesperrt raus start punkte sperre sauber blitzer probe versichert richtungen muede neuteile police abend tempomat tempo_plus"):gmatch("[%a_]+") do BLEIBT[w] = true end
 function K.neuanfang()
   for k, v in pairs(leer()) do if not BLEIBT[k] then K.s[k] = v end end
   startgeld()
@@ -178,7 +178,7 @@ function K.gesperrt(auto)
 end
 
 -- ---- Autos ----
-function K.zahl_autos() local n = 0 for _, a in ipairs(K.s.autos) do if not a.miete then n = n + 1 end end return n end  -- ohne Mietwagen
+function K.zahl_autos() local n = 0 for _, a in ipairs(K.s.autos) do if not a.miete and not a.firma then n = n + 1 end end return n end  -- ohne Mietwagen und Firmenwagen
 function K.eintrag(auto)
   local schluessel, _, klasse = S.modell(auto)
   local schild = S.kennzeichen(auto)

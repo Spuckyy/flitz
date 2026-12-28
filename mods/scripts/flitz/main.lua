@@ -3,6 +3,7 @@ math.randomseed(vh.ticks())
 local S, K, A, F = require("spiel"), require("konto"), require("karte"), require("fahrt")
 local H, V, E, C, U = require("handy"), require("flotte"), require("alltag"), require("streife"), require("sprache")
 local M, L, Y, J = require("markt"), require("liefern"), require("tacho"), require("miete")
+local I, R, T = require("firma"), require("abend"), require("tempomat")
 
 U.pruefe()
 
@@ -22,15 +23,20 @@ vh.every(200, function()
   S.miss("Fahrt", F.tick)
 end)
 vh.every(100, function()
-  if S.ich() then Y.tick(F.online or F.f ~= nil or L.l ~= nil) else Y.zeigt = false end
+  if S.ich() then T.tick() Y.tick(F.online or F.f ~= nil or L.l ~= nil) else Y.zeigt = false end
 end)
--- Was nur alle zwei Sekunden nötig ist, reihum: nie zwei davon im selben Bild
+-- Was nur etwa alle zwei Sekunden nötig ist, reihum: nie zwei davon im selben Bild
 local REIHUM = {
   function() U.pruefe() S.aufraeumen() end,
   function() S.miss("Flotte", V.tick) end,
   function() S.miss("Alltag", E.tick, F.online) end,
   function() S.miss("Markt", M.tick, F.online, F.f ~= nil or L.l ~= nil) end,
   function() S.miss("Mietwagen", J.tick, F.online) end,
+  function()
+    local aktiv = F.online or F.f ~= nil or L.l ~= nil
+    S.miss("Großer Abend", R.tick, aktiv)
+    if aktiv then I.tag() end
+  end,
 }
 local dran = 0
 vh.every(2000 // #REIHUM, function()

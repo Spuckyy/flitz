@@ -6,6 +6,7 @@ local G, T, X, L, V = require("gaeste"), require("ziele"), require("faelle"), re
 local C, E, O, U = require("streife"), require("alltag"), require("plaetze"), require("sprache")
 local N, M = require("abo"), require("markt")
 local Y, J = require("tacho"), require("miete")
+local Q, R = require("versicherung"), require("abend")
 local H = {offen = nil, tab = 1, fokus = 1, stapel = {}}  -- stapel: geöffnete Unterseiten, zurück geht eine Ebene hoch
 
 H.APP = vh.joaat("flitz_fahrdienst")
@@ -208,6 +209,9 @@ local function seite_flotte(y)
   return k, y
 end
 
+-- Firma, Versicherung und Großer Abend stehen in seiten.lua
+local X2 = require("seiten")({H = H, titel = titel, absatz = absatz, zeile = zeile, knopf = knopf, tief = tief, hoch = hoch, sag = sag, antwort = antwort, karte = karte, text = text, rect = rect, sterne = sterne,
+  kuerze = kuerze, RAND = RAND, TINTE = TINTE, GRAU = GRAU, GRUEN = GRUEN, ROT = ROT, WEISS = WEISS, GELB = GELB, flotte = tief(seite_flotte)})
 local function seite_termin(z)
   return function(y)
     y = titel("Vorbestellung", y)
@@ -238,7 +242,7 @@ local function seite_miete(y)
     local e = J.eintrag()
     if e then y = zeile("Dein Mietwagen", e.name, y, GRUEN) y = zeile("Kennzeichen", e.schild, y) end
     y = zeile("Je Spieltag", W.geld(J.art(m.id).preis), y)
-    local s = J.schaden()
+    local s = Q.eigen(J.schaden())
     y = zeile("Schaden bisher", s > 0 and W.geld(s) or "Keiner", y, s > 0 and ROT or GRUEN) + .012
     return {knopf(J.fehlt() and "Mietwagen holen" or "Herbringen lassen", function() J.bringen(antwort) end, J.fehlt() and "Kostenlos" or W.geld(D.MIETE.bringen), GRUEN),
       knopf("Zurückgeben", function() J.zurueck(antwort) end, s > 0 and U("Der Schaden kostet %s", W.geld(s)) or "Kostet nichts", ROT)}, y
@@ -399,17 +403,21 @@ local function offenes(k)
   if z and F.online then
     k[#k + 1] = knopf(U("Gefragt: %s", z.n), function() sag(U("Auf der Karte markiert, %s.", E.weg_nach(z))) end, U("%s-fache Preise bis %s Uhr", W.sterne(z.faktor), E.uhrzeit(z.bis)), GRUEN)
   end
+  X2.abend_knopf(k)
   k[#k + 1] = knopf("Tagesziele", tief(seite_ziele), U("%d von 3 geschafft", T.geschafft()))
   if K.s.schein then
     k[#k + 1] = knopf("Zielrichtung", tief(seite_richtung), K.s.richtung and U("Nur Fahrten Richtung %s", K.s.richtung.n) or "Aus", K.s.richtung and GRUEN or nil)
     k[#k + 1] = knopf("Automatisch annehmen", tief(seite_annehmen), K.s.annehmen == "alle" and "Alle" or K.s.annehmen == "gute" and "Nur gute Fahrten" or "Aus", K.s.annehmen ~= "aus" and GRUEN or nil)
-    local essen = K.s.modus == "essen"
-    k[#k + 1] = knopf(essen and "Wieder Fahrgäste fahren" or "Essen ausliefern", function()
-      if not essen and K.schnitt() < D.SCHLECHT then return sag("Unter 3 Sternen gibt es keine Lieferungen.") end
-      K.s.modus = essen and "fahrt" or "essen"
-      L.leer = false
-      K.speichern()
-    end, essen and "Gerade kommen nur Lieferungen" or "Statt Fahrgästen")
+    for _, w in ipairs({{"fahrt", "Wieder Fahrgäste fahren", K.s.modus == "eil" and "Gerade kommen nur Eilaufträge" or "Gerade kommen nur Lieferungen"}, {"essen", "Essen ausliefern", "Statt Fahrgästen"}, {"eil", "Eilkurier fahren", "Gut bezahlt, aber die Uhr läuft"}}) do
+      if K.s.modus ~= w[1] then
+        k[#k + 1] = knopf(w[2], function()
+          if w[1] ~= "fahrt" and K.schnitt() < D.SCHLECHT then return sag("Unter 3 Sternen gibt es keine Lieferungen.") end
+          K.s.modus = w[1]
+          L.leer = false
+          K.speichern()
+        end, w[3])
+      end
+    end
   end
   return k
 end
@@ -430,7 +438,7 @@ local function seite_fahrten(y)
     return {}, y
   end
   if a then
-    y = titel(a.essen and "Essen ausliefern" or a.heikel and "Heikle Fahrt" or a.typ == "vip" and "Flitz Black" or "Neue Fahrt", y)
+    y = titel(a.art == "eil" and "Eilkurier" or a.essen and "Essen ausliefern" or a.abend and "Großer Abend" or a.heikel and "Heikle Fahrt" or a.typ == "vip" and "Flitz Black" or "Neue Fahrt", y)
     local tiefer = a.zusatz and .030 or 0
     karte(RAND, y, .89, .235 + tiefer, WEISS)
     text(a.name, RAND + .04, y + .016, .028, TINTE)
@@ -457,7 +465,7 @@ local function seite_fahrten(y)
     if l.preis then text(W.geld(l.preis), 1 - RAND - .04, y + .016, .024, TINTE, 2) end
     text(kuerze(z and z[1] or "", .021, .8), RAND + .04, y + .062, .021, GRAU)
     text(kuerze(z and z[2] or "", .021, .8), RAND + .04, y + .092, .021, GRAU)
-    return {knopf(l.art == "fund" and "Später zurückbringen" or "Lieferung absagen", function() L.absagen() end, l.art == "essen" and "Kostet Sterne" or nil)}, y + .155
+    return {knopf(l.art == "fund" and "Später zurückbringen" or "Lieferung absagen", function() L.absagen() end, l.art ~= "fund" and "Kostet Sterne" or nil)}, y + .155
   end
   if f then
     y = titel(f.phase == "anfahrt" and "Fahrgast abholen" or "Fahrt läuft", y)
@@ -524,7 +532,7 @@ local function seite_fahrten(y)
   end
   local warum = K.einwand(S.auto())
   if F.online then
-    y = absatz(K.s.modus == "essen" and (L.leer and "Hier gibt es kein Restaurant. Fahr in die Stadt." or "Fahr herum. Essensbestellungen kommen von selbst.") or "Fahr herum. Bestellungen kommen von selbst.", RAND, y + .008, .021, GRAU, .88) + .012
+    y = absatz(K.s.modus == "eil" and (L.leer and "Hier gibt es keine Aufträge. Fahr in die Stadt." or "Fahr herum. Eilaufträge kommen von selbst.") or K.s.modus == "essen" and (L.leer and "Hier gibt es kein Restaurant. Fahr in die Stadt." or "Fahr herum. Essensbestellungen kommen von selbst.") or "Fahr herum. Bestellungen kommen von selbst.", RAND, y + .008, .021, GRAU, .88) + .012
     return offenes({knopf("Offline gehen", function() F.geh_offline() end)}), y
   end
   if warum then
@@ -535,7 +543,8 @@ local function seite_fahrten(y)
     if K.s.schein and (not S.auto() or not K.eintrag(S.auto())) then k[#k + 1] = miet_knopf() end
     return offenes(k), y
   end
-  local kosten = K.s.versichert ~= S.datum() and not (N.gebucht() and N.gebucht().versicherung and not N.ruht()) and U("Tagesversicherung %s", W.geld(D.GEBUEHR.versicherung)) or nil
+  local v = Q.gewaehlt()
+  local kosten = K.s.versichert ~= S.datum() and not (v.id == "basis" and N.gebucht() and N.gebucht().versicherung and not N.ruht()) and U("%s %s", v.id == "basis" and "Tagesversicherung" or v.name, W.geld(Q.preis(v))) or nil
   return offenes({knopf("Online gehen", F.geh_online, kosten, GRUEN)}), y + .012
 end
 
@@ -584,20 +593,28 @@ local function seite_auto(y)
     k[#k + 1] = knopf(o.t, o.fn, U("Kostet %s", W.geld(o.preis)), GRUEN)
   end
   if e and e.dreckig then
-    local preis = D.GEBUEHR.innenreinigung // (K.s.extras.bezuege and 2 or 1)
+    local preis = Q.hat("innen") and 0 or D.GEBUEHR.innenreinigung // (K.s.extras.bezuege and 2 or 1)
     k[#k + 1] = knopf("Innenraum reinigen", function()
+      if preis == 0 then e.dreckig = false return K.speichern() end
       K.zahle(preis, "Innenreinigung", function(ok, warum) if ok then e.dreckig = false K.speichern() end meldung(ok, warum) end)
-    end, W.geld(preis))
+    end, preis == 0 and "Zahlt deine Versicherung" or W.geld(preis))
   end
+  local schaden = e and not e.miete and not (F.f or L.l) and Q.schaden(auto)
+  if schaden then
+    k[#k + 1] = knopf("Schaden reparieren", function() Q.reparieren(auto, antwort) end, Q.eigen(schaden) == 0 and "Zahlt deine Versicherung" or W.geld(Q.eigen(schaden)), GRUEN)
+  end
+  k[#k + 1] = X2.tempomat_knopf()
   if K.s.schein then
+    k[#k + 1] = X2.versicherung_knopf()
     k[#k + 1] = miet_knopf()
     k[#k + 1] = knopf("Flitz Black", tief(seite_black), not K.s.black and "Aus" or select(2, M.black(auto)) and "Bereit" or "Doppelter Preis für Luxusfahrten")
     local n = V.zahl()
     local rot = false
     for _, a in ipairs(K.s.autos) do if a.fahrer and V.bedarf(a) then rot = true end end
     k[#k + 1] = knopf("Flotte", tief(seite_flotte), rot and "Ein Auto steht" or n == 0 and "Lass andere für dich fahren" or U("%d Fahrer unterwegs", n), rot and ROT or nil)
+    k[#k + 1] = X2.firma_knopf()
   end
-  for i, a in ipairs(K.s.autos) do if not a.miete then
+  for i, a in ipairs(K.s.autos) do if not a.miete and not a.firma then
     k[#k + 1] = knopf((a.name or "Auto") .. " " .. (a.schild or ""), function()
       if H.sicher == i then
         table.remove(K.s.autos, i)

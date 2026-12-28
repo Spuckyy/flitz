@@ -1,10 +1,24 @@
-# Flitz 0.10.2 (beta)
+# Flitz 0.12.0 (beta)
 
 by nukkye
 
 ![App pages, rendered preview](bilder/1-titel.png)
 
 Flitz turns you into a ride-hailing driver. Everything runs through its own app on the in-game phone. The app, all messages and everything passengers say come in English and German. Flitz follows the game's language. You can also pick one yourself in the app: Profile > Settings.
+
+## What's new in 0.12.0
+- Cruise control on the page "Car": it holds the road's speed limit plus 5 km/h (or mph) and follows the limit when it changes. Choose 0 to 20 above the limit. Accelerate past 25 km/h and it takes over, brake and it lets go. It never brakes for you
+- Or use it as a limiter: you work the gas, it just stops you from going faster
+- Better road names in the speed display: Flitz now checks the road under, ahead of and behind your car, so a side street at a crossing should no longer show up. Roads without a name show the district instead
+
+![Cruise control, big night, company and insurance, rendered preview](bilder/8-abend.png)
+
+## What's new in 0.11.0
+- Big nights: games, concerts and club nights at 29 real places. Bring people there, later wait on site for the way home. Higher fares and bonuses of $40, $100 and $250 after 2, 4 and 7 rides
+- Express courier on the page "Rides": the clock starts at pickup. Fast delivery pays 30 % extra, late costs money, and some goods are fragile
+- Three insurance levels: liability, partial and full cover, with up to 30 % off for days without damage
+- Repair your car's damage right in the app
+- Your own company from 20 rides, 4.2 stars and $1,000: buy company cars, hire drivers, take contracts and expand in three stages
 
 ## What's new in 0.10.2
 - Faster start: Flitz loads in small steps, remembers the game's models and looks up number plates early, so getting into a car should stutter less
@@ -59,10 +73,12 @@ Thanks to PNSPlayz for the feedback on gta6-mods.fr!
 - Accept or decline orders, surge prices by time, weekend and rain
 - Seven kinds of passengers: normal, in a hurry, tourist, drunk, junkie, scammer, aggressive
 - Stops on the way, shared rides, pre-booked rides, an airport queue
-- Food delivery as a second job
+- Food delivery and express courier as second jobs
+- Big nights at stadiums, concert halls and clubs, with higher fares there and back
 
 ## Your driving matters
 - Passengers react to crashes, red lights, speeding, wrong-way driving, pavements, hard braking, jumps and gunshots
+- Cruise control and speed limiter that follow the road's speed limit, adjustable in the app
 - Star ratings, five ranks, regular customers, complaints, lost property
 - Under 3 stars you only get difficult passengers, under 2 you are thrown out with that car
 
@@ -81,6 +97,8 @@ Thanks to PNSPlayz for the feedback on gta6-mods.fr!
 
 ## Car and money
 - Licence, registration, inspection, fuel or battery, tyres, brakes, cleaning
+- Three insurance levels, and damage repair in the app
+- Your own company: company cars, drivers, contracts, three stages
 - Hire drivers for your other cars, daily goals, taxes, fatigue
 - Your own driver account with $500 to start, everything above that can be cashed out
 
@@ -89,7 +107,7 @@ Thanks to PNSPlayz for the feedback on gta6-mods.fr!
 - Made for VODKA Continued 1.1.2
 
 ## Beta
-The basics (app, registration, a normal ride) are confirmed in the game. Many newer features have only passed automated tests outside the game so far. Back up your saves and please report problems in the comments. The pictures show the app's pages as rendered previews, not in-game screenshots.
+The basics (app, registration, a normal ride) are confirmed in the game. The new cruise control and the new road names have not been tried in the game yet. Many newer features have only passed automated tests outside the game so far. Back up your saves and please report problems in the comments. The pictures show the app's pages as rendered previews, not in-game screenshots.
 
 ## Install
 Copy the content of "mods" into your mods folder with the game closed. The download has a step-by-step guide for VODKA Continued in English and German.

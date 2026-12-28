@@ -7,7 +7,8 @@ local function hol(name)
   for i, n in ipairs(LISTEN[name]) do l[i] = ORTE[n] end
   return l
 end
-local O = {kueche = hol("kueche"), laden = hol("laden"), werkstatt = hol("werkstatt"), blitzer = hol("blitzer"), tanken = require("tankstellen")}
+local O = {kueche = hol("kueche"), laden = hol("laden"), werkstatt = hol("werkstatt"), blitzer = hol("blitzer"), tanken = require("tankstellen"),
+  klinik = hol("klinik"), stadion = hol("stadion"), konzert = hol("konzert"), club = hol("club")}
 local VIERTEL = hol("viertel")
 for i, o in ipairs(VIERTEL) do VIERTEL[i] = {n = o[2], x = o[3], y = o[4]} end
 

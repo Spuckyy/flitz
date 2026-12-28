@@ -1,6 +1,6 @@
 -- Der Alltag eines Fahrers: Tank und Verschleiß, Müdigkeit, Punkte, Steuern, Vorbestellungen und die Schlange am Flughafen.
 local D, W, S, K, A, O, U = require("daten"), require("wirtschaft"), require("spiel"), require("konto"), require("karte"), require("plaetze"), require("sprache")
-local N = require("abo")
+local N, Q = require("abo"), require("versicherung")
 local E = {schlange = nil, nah = {}}  -- nah: Tankstelle, Werkstatt oder Café, an dem du gerade stehst
 E.arbeitet = function() return false end  -- ob gerade eine Fahrt oder Lieferung läuft, setzt fahrt.lua
 
@@ -61,6 +61,7 @@ local function verbrauch(auto, e)
       N.spart(D.TANK.pannendienst)
       return S.hinweis(U("%s leer. Der Pannendienst hilft dir weiter und ist in deinem Abo enthalten.", E.wort(e)), "Flitz")
     end
+    if Q.hat("panne") then return S.hinweis(U("%s leer. Der Pannendienst hilft dir weiter, das zahlt deine Versicherung.", E.wort(e)), "Flitz") end
     K.bussgeld("Pannendienst", D.TANK.pannendienst)
     S.hinweis(U("%s leer. Der Pannendienst hilft dir weiter: %s.", E.wort(e), W.geld(D.TANK.pannendienst)), "Flitz")
   elseif e.tank < D.TANK.warnung and not e.gewarnt then
