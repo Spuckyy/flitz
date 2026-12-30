@@ -2,6 +2,8 @@
 
 by nukkye
 
+Official pages: [gta6-mods.fr](https://gta6-mods.fr/en/flitz-ride-hailing-job-with-phone-app/) | My LibertyCity profile: https://libertycity.net/user/Nukkye/
+
 ![App pages, rendered preview](bilder/1-titel.png)
 
 Flitz turns you into a ride-hailing driver. Everything runs through its own app on the in-game phone. The app, all messages and everything passengers say come in English and German. Flitz follows the game's language. You can also pick one yourself in the app: Profile > Settings.
