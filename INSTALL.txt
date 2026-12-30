@@ -1,0 +1,79 @@
+﻿FLITZ 0.12.1 - INSTALL (Deutsch: ANLEITUNG.txt)
+
+FLITZ NEEDS THESE THREE THINGS IN THE SAME MODS FOLDER
+   ViceHook.dll            from ViceHook 0.34.0 or newer
+   ViceLua.asi             from the same ViceHook download. Flitz is a Lua mod and does not start without it.
+   Flitz itself            FlitzGeld.asi and the folder scripts\flitz
+
+Get ViceHook here: https://github.com/0x000NULL/vicehook/releases (ViceHook-<version>-windows-x64.zip)
+Close the game and back up your saves and your mods folder first.
+
+
+A) LARP MORE BETTER, LARP, VODKA (the easy way)
+1. Look for a folder named mods next to larp-launcher.exe (or next to vodka.exe). Create it if it is missing.
+   Without it install.bat installs nothing. Did you already try Flitz elsewhere? Delete those copies first.
+2. Unzip the ViceHook download to a folder of its own and double-click install.bat.
+3. Unzip the Flitz download. Drag FLITZ-FOR-INSTALL-BAT.zip onto the same install.bat. Do not unzip that one.
+   The window lists the mods folders it used.
+Done. Go to "First ride" below.
+
+Good to know for Larp More Better:
+- VISE alone is not enough. It does not run ViceHook's Lua mods, so other mods can work while Flitz does not.
+- Do not add ViceLua.asi with the launcher's "Add Mod" button. It puts .asi files into bin\plugins,
+  and Flitz needs it beside ViceHook.dll in mods.
+- By hand it looks like this:
+
+   Larp More Better folder
+     larp-launcher.exe
+     bin
+     mods
+       ViceHook.dll
+       ViceLua.asi
+       FlitzGeld.asi
+       scripts\flitz\main.lua      (and the other Flitz files)
+
+- If ViceHook.dll is already in bin\mods, put everything there instead. Use only one of the two folders.
+- "Clean Launch" in the launcher switches all mods off.
+- Not tested in the game on Larp More Better yet. Please tell me in the comments how it goes.
+
+
+B) VODKA CONTINUED (by hand, install.bat does not find this launcher)
+1. In the launcher: Mods > Folders > Open folder. It is "mods" beside vodka-continued.exe.
+2. Copy ViceHook.dll and ViceLua.asi from the "bin" folder of the ViceHook download into it.
+3. Copy the content of the Flitz folder "mods" into it.
+4. On the launcher's Mods page, check that the files are switched on.
+
+   VODKA folder
+     vodka-continued.exe
+     mods
+       ViceHook.dll
+       ViceLua.asi
+       FlitzGeld.asi
+       scripts\flitz\main.lua      (and the other Flitz files)
+
+Wrong: mods\mods\... or scripts\flitz\flitz\...
+
+
+FIRST RIDE
+1. Load your save and get into your own car.
+2. Take out the phone and open "Flitz". Page Up opens it without the phone.
+3. Page "Car": get the licence ($150) and register the car ($250). Your Flitz account starts with $500.
+   No suitable car? Rent one on the same page.
+4. Page "Rides": "Go online".
+
+
+FLITZ DOES NOT SHOW UP?
+Open ViceHook.log in your mods folder and search for "flitz".
+- No ViceHook.log, or an old one: ViceHook did not start. ViceHook.dll is in the wrong folder or switched off.
+- Log is new, but no line with flitz: ViceLua.asi is missing, or scripts\flitz is in another mods folder.
+- "Flitz 0.12.1 is ready": it runs. Press Page Up.
+- No money is paid out: FlitzGeld.asi is missing or switched off.
+- Crash when a save loads: delete the old folder loose\flitz (from 0.9.0 or older).
+Still stuck? Post the launcher you use and the lines with "flitz" from the log.
+
+
+UPDATE
+Same steps again. Keep scripts\flitz\store.json, your Flitz account is in it. install.bat keeps it for you.
+
+REMOVE
+Delete scripts\flitz and FlitzGeld.asi.

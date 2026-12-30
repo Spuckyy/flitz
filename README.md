@@ -1,10 +1,15 @@
-# Flitz 0.12.0 (beta)
+# Flitz 0.12.1 (beta)
 
 by nukkye
 
 ![App pages, rendered preview](bilder/1-titel.png)
 
 Flitz turns you into a ride-hailing driver. Everything runs through its own app on the in-game phone. The app, all messages and everything passengers say come in English and German. Flitz follows the game's language. You can also pick one yourself in the app: Profile > Settings.
+
+## What's new in 0.12.1
+- Larp More Better, larp and VODKA: the download now has a package for ViceHook's own installer. Drag FLITZ-FOR-INSTALL-BAT.zip onto install.bat and every file goes to the right folder. Your Flitz account stays. Thanks to Vane for asking! (Not tested in the game on Larp More Better yet)
+- New, shorter install guide in English and German: which file goes where, and what to check when Flitz does not show up
+- No changes to the game part: if 0.12.0 runs for you, you don't need this update
 
 ## What's new in 0.12.0
 - Cruise control on the page "Car": it holds the road's speed limit plus 5 km/h (or mph) and follows the limit when it changes. Choose 0 to 20 above the limit. Accelerate past 25 km/h and it takes over, brake and it lets go. It never brakes for you
@@ -105,12 +110,16 @@ Thanks to PNSPlayz for the feedback on gta6-mods.fr!
 ## Requirements
 - ViceHook 0.34.0 or newer with ViceLua.asi (not included)
 - Made for VODKA Continued 1.1.2
+- Larp More Better, larp and VODKA: install package included, not tested in the game there yet
 
 ## Beta
 The basics (app, registration, a normal ride) are confirmed in the game. The new cruise control and the new road names have not been tried in the game yet. Many newer features have only passed automated tests outside the game so far. Back up your saves and please report problems in the comments. The pictures show the app's pages as rendered previews, not in-game screenshots.
 
 ## Install
-Copy the content of "mods" into your mods folder with the game closed. The download has a step-by-step guide for VODKA Continued in English and German.
+ViceHook.dll, ViceLua.asi (both from ViceHook) and Flitz belong in the same mods folder. Step by step: [INSTALL.txt](INSTALL.txt), Deutsch: [ANLEITUNG.txt](ANLEITUNG.txt).
+
+- **Larp More Better, larp, VODKA:** make sure there is a `mods` folder next to the launcher, run ViceHook's `install.bat`, then drag `FLITZ-FOR-INSTALL-BAT.zip` onto it. VISE alone does not run Flitz.
+- **VODKA Continued:** copy the content of `mods/` into your mods folder with the game closed.
 
 ## Credits
 Landmark data: gtadb.org and contributors (CC BY 4.0), shortened. Gas station positions and SDK: ViceHook by Ethan Aldrich (MIT).
@@ -120,5 +129,6 @@ Landmark data: gtadb.org and contributors (CC BY 4.0), shortened. Gas station po
 - `mods/`: ready to copy into the game's mods folder
 - `geldmodul/`: source of FlitzGeld.asi (needs the ViceHook SDK)
 - `symbol/`: app icon and its build script
-- Install guides: `VODKA-INSTALL-EN.txt`, `VODKA-ANLEITUNG-DE.txt`
+- `FLITZ-FOR-INSTALL-BAT.zip`: the same files, packed for ViceHook's `install.bat`
+- Install guides: `INSTALL.txt`, `ANLEITUNG.txt`
 - Third-party data and licences: `THIRD-PARTY.txt`
